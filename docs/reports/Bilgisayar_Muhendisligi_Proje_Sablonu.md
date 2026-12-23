@@ -184,7 +184,7 @@ Materyal ve metot bölümünü yazmaya buradan başlayınız. Materyal ve Metot 
 
 | Madde | F2 | Cl2 | Br2 | I2 |
 | :---- | :---: | :---: | :---: | :---: |
-| Atom çapı (Å) | 0,57 | 0,97 | 1,12 | 1,32 |
+| Atom çapı (angstrom) | 0,57 | 0,97 | 1,12 | 1,32 |
 | Kaynama noktası (°C) | −188 | −34 | 59 | 184 |
 | Standart şartlardaki fiziksel hali | gaz | gaz | sıvı | katı |
 

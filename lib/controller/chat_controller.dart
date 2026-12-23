@@ -148,7 +148,7 @@ class ChatController extends GetxController {
             isListening.value = false;
           }
         },
-        localeId: _speechLocaleId(),
+        listenOptions: SpeechListenOptions(localeId: _speechLocaleId()),
       );
     }
   }

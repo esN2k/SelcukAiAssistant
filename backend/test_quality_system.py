@@ -47,7 +47,7 @@ def main():
         metadata_path = rag_data_path / "metadata_labse.pkl"
         
         if not faiss_path.exists() or not metadata_path.exists():
-            print(f"❌ RAG indeks dosyaları bulunamadı!")
+            print("❌ RAG indeks dosyaları bulunamadı!")
             print(f"   Beklenen: {faiss_path}")
             print(f"   Beklenen: {metadata_path}")
             print("\n💡 Önce scraping ve indexing yapmanız gerekiyor.")
@@ -91,7 +91,7 @@ def main():
     print("\n🎯 Kalite pipeline test ediliyor...")
     try:
         from quality.entegrasyon import KaliteliRAGPipeline
-        pipeline = KaliteliRAGPipeline()
+        KaliteliRAGPipeline()
         print("✅ Kalite pipeline hazır")
     except Exception as e:
         print(f"❌ Kalite pipeline yüklenemedi: {e}")
@@ -108,7 +108,7 @@ def main():
             if not validated:
                 return "Bu konuda bilgim yok."
             
-            cevap = f"Bulunan bilgiler:\n"
+            cevap = "Bulunan bilgiler:\n"
             for i, ctx in enumerate(validated[:3], 1):
                 cevap += f"{i}. {ctx['content'][:200]}...\n"
                 cevap += f"   [Kaynak: {ctx.get('metadata', {}).get('source', 'Bilinmiyor')}]\n"

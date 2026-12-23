@@ -16,10 +16,9 @@ from __future__ import annotations
 
 import logging
 import re
-from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -275,6 +274,7 @@ class QueryExpander:
     
     def __init__(self, use_llm: bool = False, gemini_api_key: Optional[str] = None):
         self.use_llm = use_llm and GEMINI_AVAILABLE
+        self.model: Any = None
         
         if self.use_llm and gemini_api_key:
             import os
@@ -329,7 +329,7 @@ Orijinal: {query}
         
         try:
             response = self.model.generate_content(prompt)
-            lines = [l.strip() for l in response.text.strip().split('\n') if l.strip()]
+            lines = [line.strip() for line in response.text.strip().split('\n') if line.strip()]
             queries = [query] + lines[:3]
             return queries
         except Exception as e:

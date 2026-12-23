@@ -36,7 +36,6 @@ from quality.chunk_optimizer import (
 from quality.retrieval_quality_gate import (
     RetrievalKaliteKapisi,
     KaliteKapisiAyarlar,
-    dusuk_kaliteli_contextleri_filtrele,
 )
 from quality.response_validator import (
     CevapDogrulayici,

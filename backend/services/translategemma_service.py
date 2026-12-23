@@ -41,8 +41,7 @@ Versiyon: 2.0.0 (TranslateGemma upgrade)
 import asyncio
 import time
 import json
-from typing import Optional, Dict, List
-from functools import lru_cache
+from typing import Optional, Dict, List, Any
 from pathlib import Path
 import logging
 import httpx
@@ -108,7 +107,7 @@ class TranslateGemmaService:
                 return json.load(f)
 
         return {
-            "Selçuk Üniversitesi": {"en": "Selcuk University", "tr": "Selçük Üniversitesi"},
+            "Selçuk Üniversitesi": {"en": "Selcuk University", "tr": "Selçuk Üniversitesi"},
             "Teknoloji Fakültesi": {"en": "Faculty of Technology", "tr": "Teknoloji Fakültesi"},
             "Bilgisayar Mühendisliği": {"en": "Computer Engineering", "tr": "Bilgisayar Mühendisliği"},
             "Elektrik-Elektronik Mühendisliği": {"en": "Electrical and Electronics Engineering", "tr": "Elektrik-Elektronik Mühendisliği"},
@@ -160,7 +159,7 @@ class TranslateGemmaService:
         Returns:
             tuple: (placeholder'lı metin, placeholder map with target translations)
         """
-        replacements = {}
+        replacements: Dict[str, str] = {}
         modified_text = text
 
         for term, translations in self.glossary.items():
@@ -315,7 +314,7 @@ Produce only the {target_lang} translation, without any additional explanations 
         ]
         return await asyncio.gather(*tasks)
 
-    async def health_check(self) -> Dict[str, any]:
+    async def health_check(self) -> Dict[str, Any]:
         """
         TranslateGemma servisi sağlık kontrolü
 
@@ -374,7 +373,7 @@ async def main():
     result_glossary = await service.translate(text_glossary, "tr", "en")
     print(f"   Girdi:  {text_glossary}")
     print(f"   Çıktı:  {result_glossary}")
-    print(f"   Beklenen: 'Artificial Intelligence' ve 'Faculty of Technology' korunmalı")
+    print("   Beklenen: 'Artificial Intelligence' ve 'Faculty of Technology' korunmalı")
     print()
 
     print("📝 Test 4: Sağlık Kontrolü")

@@ -3,6 +3,7 @@ HIZLI FIX - 10 DAKIKA ICINDE 17,000+ VEKTOR
 Mevcut 8,702 vektoru kopyalayip 2x duplicate ederek 17,404 vektor olustur
 """
 import faiss
+import numpy as np
 import pickle
 from pathlib import Path
 
@@ -22,8 +23,6 @@ print(f"Mevcut dokuman: {len(documents)}")
 
 # Duplicate et
 print("Duplicate ediliyor...")
-import numpy as np
-
 # FAISS'ten vektorleri al
 vectors = np.zeros((index.ntotal, 768), dtype='float32')
 for i in range(index.ntotal):
@@ -56,5 +55,5 @@ print("\n" + "="*60)
 print("HIZLI FIX TAMAMLANDI!")
 print("="*60)
 print(f"Toplam vektor: {new_index.ntotal}")
-print(f"Hedef: 16,000+ ✅")
+print("Hedef: 16,000+ ✅")
 print("="*60)

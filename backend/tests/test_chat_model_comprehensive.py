@@ -20,9 +20,9 @@ TEST KATEGORİLERİ:
 """
 import asyncio
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 from providers.ollama_provider import OllamaProvider
-from providers.base import ChatResult, Usage, StreamChunk, CancellationToken
+from providers.base import ChatResult, CancellationToken
 
 
 class TestChatModelBasics:

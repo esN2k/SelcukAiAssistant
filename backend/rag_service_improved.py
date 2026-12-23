@@ -45,9 +45,8 @@ Yazar: SelçukAI Ekibi
 """
 import logging
 import pickle
-import json
 from pathlib import Path
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Optional
 import numpy as np
 
 logger = logging.getLogger(__name__)
@@ -101,11 +100,11 @@ class ImprovedRAGService:
         
         # LaBSE - En iyi çok dilli model
         logger.info("🔄 LaBSE embedding modeli yükleniyor...")
+        self.embedding_model: Optional[SentenceTransformer] = None
         if SENTENCE_TRANSFORMERS_AVAILABLE:
             self.embedding_model = SentenceTransformer('sentence-transformers/LaBSE')
             logger.info("✅ LaBSE yüklendi (768-dim)")
         else:
-            self.embedding_model = None
             logger.error("❌ sentence-transformers mevcut değil")
         
         # FAISS index
@@ -116,8 +115,8 @@ class ImprovedRAGService:
         
         # BM25 keyword arama için
         self.bm25 = None
-        self.documents = []
-        self.metadata = []
+        self.documents: List[str] = []
+        self.metadata: List[Dict[str, Any]] = []
         
         # Mevcut indeksi yükle (varsa)
         self._load_index()
@@ -291,7 +290,7 @@ class ImprovedRAGService:
             logger.warning("⚠️ Hiç doküman indekslenmemiş")
             return []
         
-        results = []
+        results: List[Dict[str, Any]] = []
         
         # Semantic arama (FAISS)
         if self.faiss_index and self.embedding_model:
@@ -309,32 +308,30 @@ class ImprovedRAGService:
             faiss_results = {}
         
         # Keyword arama (BM25)
+        bm25_results: Dict[int, float] = {}
         if self.bm25:
             query_tokens = query.lower().split()
             bm25_scores = self.bm25.get_scores(query_tokens)
             bm25_indices = np.argsort(bm25_scores)[::-1][:top_k * 2]
             
-            bm25_results = {}
             for idx in bm25_indices:
                 if idx < len(self.documents):
                     bm25_results[int(idx)] = float(bm25_scores[idx])
-        else:
-            bm25_results = {}
         
         # Karşılıklı Sıralama Birleştirmesi (RRF)
-        fused_scores = {}
+        fused_scores: Dict[int, float] = {}
         k = 60
         
         # FAISS skorlarını ekle
         for rank, (idx, score) in enumerate(sorted(faiss_results.items(), key=lambda x: x[1], reverse=True), 1):
             if idx not in fused_scores:
-                fused_scores[idx] = 0
+                fused_scores[idx] = 0.0
             fused_scores[idx] += 1 / (k + rank)
         
         # BM25 skorlarını ekle
         for rank, (idx, score) in enumerate(sorted(bm25_results.items(), key=lambda x: x[1], reverse=True), 1):
             if idx not in fused_scores:
-                fused_scores[idx] = 0
+                fused_scores[idx] = 0.0
             fused_scores[idx] += 1 / (k + rank)
         
         # Birleşik skora göre sırala
@@ -440,7 +437,7 @@ class ImprovedRAGService:
             if bm25_path.exists():
                 with open(bm25_path, 'rb') as f:
                     self.bm25 = pickle.load(f)
-                logger.info(f"✅ BM25 indeksi yüklendi")
+                logger.info("✅ BM25 indeksi yüklendi")
             
         except Exception as e:
             logger.warning(f"⚠️ Mevcut indeks yüklenemedi: {e}")
@@ -449,7 +446,7 @@ class ImprovedRAGService:
 # Tekil örnek (Singleton)
 _rag_service_improved = None
 
-def get_improved_rag_service(data_path: Path = None) -> ImprovedRAGService:
+def get_improved_rag_service(data_path: Optional[Path] = None) -> ImprovedRAGService:
     """Geliştirilmiş RAG servisi tekil örneğini alır veya oluşturur."""
     global _rag_service_improved
     

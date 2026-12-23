@@ -138,7 +138,7 @@ class EnhancedChatController extends GetxController {
             isListening.value = false;
           }
         },
-        localeId: _speechLocaleId(),
+        listenOptions: SpeechListenOptions(localeId: _speechLocaleId()),
       );
     }
   }
@@ -495,7 +495,7 @@ class EnhancedChatController extends GetxController {
 
     final completer = Completer<void>();
     _streamSubscription = _streamSession!.stream.listen(
-      (ChatStreamEvent event) {
+      (event) {
         if (event.type == 'token' && event.token != null) {
           aiMessage.content = cleaner.push(event.token!);
           final now = DateTime.now();

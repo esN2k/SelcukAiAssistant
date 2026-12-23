@@ -34,10 +34,10 @@ from __future__ import annotations
 import json
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ except ImportError:
     logger.warning("evaluation modülü yüklenemedi")
 
 try:
-    from optimization.production_rag import ProductionRAGService, ProductionConfig, RAGCache
+    from optimization.production_rag import ProductionRAGService, ProductionConfig
     OPTIMIZATION_AVAILABLE = True
 except ImportError:
     OPTIMIZATION_AVAILABLE = False
@@ -90,7 +90,7 @@ class RAGConfig:
     """Production RAG konfigürasyonu"""
     embedding_model: str = "sentence-transformers/LaBSE"
     use_ensemble: bool = False
-    ensemble_models: List[str] = None
+    ensemble_models: List[str] = field(default_factory=list)
     
     chunk_size: int = 500
     chunk_overlap: int = 50
@@ -106,7 +106,7 @@ class RAGConfig:
     index_path: str = "data/rag/index"
     
     def __post_init__(self):
-        if self.ensemble_models is None:
+        if not self.ensemble_models:
             self.ensemble_models = [
                 "sentence-transformers/LaBSE",
                 "intfloat/multilingual-e5-base",

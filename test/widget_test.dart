@@ -57,7 +57,7 @@ void main() {
 
   tearDown(Get.reset);
 
-  testWidgets('AI Asistanı uygulama testi', (WidgetTester tester) async {
+  testWidgets('AI Asistanı uygulama testi', (tester) async {
     await tester.pumpWidget(const MyApp());
 
     expect(find.byType(MaterialApp), findsOneWidget);
@@ -65,7 +65,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('Ayarlar ekranı render edilir', (WidgetTester tester) async {
+  testWidgets('Ayarlar ekranı render edilir', (tester) async {
     final l10n = await AppLocalizations.delegate.load(const Locale('tr'));
     Get.put<SettingsController>(
       SettingsController(fetchModels: () async => <ModelInfo>[]),
@@ -77,7 +77,7 @@ void main() {
     expect(find.text(l10n.settingsTitle), findsOneWidget);
   });
 
-  testWidgets('Yeni sohbet ekranı render edilir', (WidgetTester tester) async {
+  testWidgets('Yeni sohbet ekranı render edilir', (tester) async {
     final l10n = await AppLocalizations.delegate.load(const Locale('tr'));
     Get.put<EnhancedChatController>(FakeEnhancedChatController());
 
@@ -87,7 +87,7 @@ void main() {
     expect(find.text(l10n.startConversationTitle), findsOneWidget);
   });
 
-  testWidgets('RAG kaynakları görünür', (WidgetTester tester) async {
+  testWidgets('RAG kaynakları görünür', (tester) async {
     final l10n = await AppLocalizations.delegate.load(const Locale('tr'));
     final message = ChatMessage(
       id: 'm1',

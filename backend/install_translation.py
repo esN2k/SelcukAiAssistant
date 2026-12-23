@@ -29,9 +29,9 @@ from pathlib import Path
 
 def check_ollama():
     """Ollama kurulu mu kontrol eder"""
-    print("� Ollama kontrolü...")
+    print("Ollama kontrolü...")
     try:
-        result = subprocess.run(
+        subprocess.run(
             ["ollama", "list"],
             capture_output=True,
             text=True,
@@ -102,9 +102,9 @@ async def test_translation():
         print(f"   ✅ Yanıt süresi: {duration}ms")
 
         if duration < 300:
-            print(f"   🎯 Hedef (<300ms) başarıldı!\n")
+            print("   🎯 Hedef (<300ms) başarıldı!\n")
         else:
-            print(f"   ⚠️  Hedefin üzerinde (beklenen <300ms)\n")
+            print("   ⚠️  Hedefin üzerinde (beklenen <300ms)\n")
 
         print("✅ Tüm testler başarılı!")
         return True
@@ -116,7 +116,7 @@ async def test_translation():
 
 def main():
     print("=" * 60)
-    print("� TranslateGemma 4B Kurulum (Helsinki-NLP Replacement)")
+    print("TranslateGemma 4B Kurulum (Helsinki-NLP Replacement)")
     print("=" * 60)
     print()
 

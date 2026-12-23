@@ -49,7 +49,7 @@ async def test_chat_endpoint_success(mock_generate):
 
     response = client.post(
         "/chat",
-        json={"messages": [{"role": "user", "content": "Merhaba"}], "rag_enabled": False},
+        json={"messages": [{"role": "user", "content": "Python nedir?"}], "rag_enabled": False},
     )
 
     assert response.status_code == 200

@@ -4,13 +4,14 @@ Unicode logging sorunu olmadan
 """
 import sys
 import pickle
-import os
 from pathlib import Path
 from datetime import datetime
 
 # Encoding fix for Windows console
-sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 backend_path = Path(__file__).parent
 sys.path.insert(0, str(backend_path))
@@ -244,10 +245,10 @@ def main():
         for query in test_queries:
             q_emb = model.encode([query])
             faiss.normalize_L2(q_emb)
-            D, I = index.search(q_emb.astype('float32'), 3)
-            if len(I[0]) > 0:
-                top_idx = I[0][0]
-                top_score = D[0][0]
+            skorlar, indeksler = index.search(q_emb.astype('float32'), 3)
+            if len(indeksler[0]) > 0:
+                top_idx = indeksler[0][0]
+                top_score = skorlar[0][0]
                 top_source = Path(all_metadata[top_idx]['source']).name
                 log(f"  '{query}' -> {top_source[:40]} (skor: {top_score:.3f})")
         
