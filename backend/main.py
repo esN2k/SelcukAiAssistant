@@ -126,6 +126,12 @@ else:
     logger.info("Appwrite yapılandırılmadı; sohbet kaydı atlandı.")
 
 
+@app.on_event("shutdown")
+async def shutdown_event() -> None:
+    """Kapanışta analitik veritabanı bağlantılarını kapatır."""
+    await analytics_service.close()
+
+
 @app.on_event("startup")
 async def startup_event():
     """Başlangıçta geliştirilmiş RAG sistemini ve kalite pipeline'ını yükler."""
@@ -447,12 +453,23 @@ async def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
             citations=None,
         )
 
+    # Yanıtı değiştiren her şey anahtara girer: önceki mesajlar, dil ve ayarlar.
+    cache_ayarlari = {
+        "model_id": resolved.model_id,
+        "language": language,
+        "messages": [m.model_dump() for m in messages],
+        "rag_strict": rag_strict,
+        "rag_top_k": rag_top_k,
+        "temperature": request.temperature,
+        "top_p": request.top_p,
+        "max_tokens": request.max_tokens,
+    }
     cached = cache_service.get_cached_response(
-        question, request.model, rag_enabled
+        question, request.model, rag_enabled, cache_ayarlari
     )
     if cached:
         logger.info("request_id=%s event=cache_hit", request_id)
-        return ChatResponse(**cached)
+        return ChatResponse(**{**cached, "request_id": request_id})
     rag_context = ""
     citations: list[str] = []
 
@@ -571,9 +588,14 @@ async def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
         usage=_usage_to_schema(result.usage),
         citations=citations or None,
     )
-    cache_service.set_cached_response(
-        question, request.model, rag_enabled, response.model_dump()
-    )
+    if result.text != mesajlar.OLLAMA_YANIT_YOK:
+        cache_service.set_cached_response(
+            question,
+            request.model,
+            rag_enabled,
+            response.model_dump(),
+            cache_ayarlari,
+        )
 
     logger.info(
         "request_id=%s event=chat_done model=%s provider=%s latency_s=%.3f",
