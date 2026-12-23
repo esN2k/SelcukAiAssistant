@@ -8,9 +8,9 @@ Açıklama: Hybrid search (semantic + keyword) ile bilgi getirme sistemi
 
 Mimari:
     1. Embedding Layer    - LaBSE ile metni 768-dim vektöre dönüştürme
-    2. FAISS Index        - 14,151 vektörde hızlı semantic arama
+    2. FAISS Index        - Vektörlerde semantic arama
     3. BM25 Ranker        - Keyword-based probabilistic ranking
-    4. Hybrid Merge       - 0.6*semantic + 0.4*keyword birleştirme
+    4. Hybrid Merge       - Karşılıklı sıralama birleştirmesi (RRF, k=60)
     5. Metadata Manager   - Kaynak bilgisi yönetimi
 
 İş Akışı:
@@ -28,17 +28,11 @@ Mimari:
         ↓
     Top-K Sonuç (metadata ile)
 
-Performans:
-    - Embedding: ~50ms
-    - FAISS arama: ~10ms
-    - BM25 arama: ~5ms
-    - Toplam: ~100ms (çok hızlı)
-
 İndeks Bilgisi:
-    - Vektör sayısı: 14,151
-    - Boyut: 768 (LaBSE)
-    - Dosya boyutu: 41.46 MB
-    - Dokuman sayısı: 650+
+    - Hazır indeks 17,602 vektör (LaBSE, 768 boyut), 670 dosya
+    - Yükleme sırasında indeks_temizligi.py okunamayan, tekrar eden ve
+      projenin kendi raporlarından gelen parçaları ayıklar
+    - Ölçüm: evaluation/arama_olcumu.py
 
 Yazar: SelçukAI Ekibi
 ═══════════════════════════════════════════════════════════════════════════════
@@ -48,6 +42,8 @@ import pickle
 from pathlib import Path
 from typing import List, Dict, Any, Tuple, Optional
 import numpy as np
+
+from indeks_temizligi import TemizlikRaporu, kullanilacak_parcalar, sozcuklere_ayir
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +117,43 @@ class ImprovedRAGService:
         # Mevcut indeksi yükle (varsa)
         self._load_index()
     
+    def hazir_indeksi_yukle(self, faiss_path: Path, metadata_path: Path) -> TemizlikRaporu:
+        """
+        Hazır LaBSE indeksini yükler ve işe yaramayan parçaları ayıklar.
+        
+        Args:
+            faiss_path: Düz (IndexFlat) FAISS dosyası
+            metadata_path: 'documents' ve 'metadata' listelerini tutan pickle
+        
+        Returns:
+            Ayıklanan parçaların sayıları
+        """
+        ham_indeks = faiss.read_index(str(faiss_path))
+        with open(metadata_path, 'rb') as f:
+            data = pickle.load(f)
+        documents, metadata = data['documents'], data['metadata']
+        if not ham_indeks.ntotal == len(documents) == len(metadata):
+            raise ValueError(
+                f"İndeks ve metinler uyuşmuyor: {ham_indeks.ntotal} vektör, "
+                f"{len(documents)} metin, {len(metadata)} kaynak bilgisi"
+            )
+        
+        kalan, rapor = kullanilacak_parcalar(documents, metadata)
+        if not kalan:
+            raise ValueError("İndekste kullanılabilir metin yok")
+        vektorler = ham_indeks.reconstruct_n(0, ham_indeks.ntotal)
+        self.faiss_index = faiss.IndexFlatIP(ham_indeks.d)
+        self.faiss_index.add(vektorler[kalan])
+        self.documents = [documents[i] for i in kalan]
+        self.metadata = [metadata[i] for i in kalan]
+        self.bm25 = BM25Okapi([sozcuklere_ayir(doc) for doc in self.documents])
+        logger.info(
+            f"🧹 İndeks temizliği: {rapor.toplam} parçadan {rapor.kalan} kaldı "
+            f"(okunamayan {rapor.okunamayan}, proje belgesi {rapor.proje_belgesi}, "
+            f"tekrar {rapor.tekrar})"
+        )
+        return rapor
+    
     def index_documents(self, documents: List[Dict[str, Any]]) -> None:
         """
         Dokümanları hibrit yaklaşımla indeksler.
@@ -174,7 +207,7 @@ class ImprovedRAGService:
         
         # BM25 indeksleme (keyword)
         if BM25_AVAILABLE and texts:
-            tokenized_docs = [doc.lower().split() for doc in texts]
+            tokenized_docs = [sozcuklere_ayir(doc) for doc in texts]
             self.bm25 = BM25Okapi(tokenized_docs)
             logger.info("✅ BM25 indeksi oluşturuldu")
         
@@ -310,7 +343,7 @@ class ImprovedRAGService:
         # Keyword arama (BM25)
         bm25_results: Dict[int, float] = {}
         if self.bm25:
-            query_tokens = query.lower().split()
+            query_tokens = sozcuklere_ayir(query)
             bm25_scores = self.bm25.get_scores(query_tokens)
             bm25_indices = np.argsort(bm25_scores)[::-1][:top_k * 2]
             
@@ -432,12 +465,10 @@ class ImprovedRAGService:
                 self.metadata = data['metadata']
                 logger.info(f"✅ Dokümanlar yüklendi: {len(self.documents)} parça")
             
-            # BM25'i yükle
-            bm25_path = self.data_path / "bm25_improved.pkl"
-            if bm25_path.exists():
-                with open(bm25_path, 'rb') as f:
-                    self.bm25 = pickle.load(f)
-                logger.info("✅ BM25 indeksi yüklendi")
+            # BM25 diskten okunmaz: sözcük ayırma değişince eski dosya uyuşmaz
+            if self.documents and BM25_AVAILABLE:
+                self.bm25 = BM25Okapi([sozcuklere_ayir(doc) for doc in self.documents])
+                logger.info("✅ BM25 indeksi oluşturuldu")
             
         except Exception as e:
             logger.warning(f"⚠️ Mevcut indeks yüklenemedi: {e}")
