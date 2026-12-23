@@ -65,7 +65,7 @@ Run `flutter test` in the repository root for the app.
 
 ## How well the search works
 
-`backend/evaluation/arama_olcumu.py` asks 40 questions and checks where the right passage comes up. It needs the packages in `requirements-rag-improved.txt` and downloads the LaBSE model on the first run.
+`backend/evaluation/arama_olcumu.py` asks 40 questions and checks where the right passage comes up. The first run downloads the LaBSE model.
 
 | Right passage | Before the cleanup | After |
 | --- | --- | --- |
