@@ -117,7 +117,7 @@ result = await provider.generate(...)
 - Görsel + metin çevirisi
 - Bfloat16 precision (GPU)
 
-⚠️ **Not:** Yeni `services/translator.py` (Helsinki-NLP) daha iyi Türkçe↔İngilizce performansı sağlar.
+**Not:** `/api/translate` uç noktası bu sınıfı değil, Ollama ile çalışan `services/translategemma_service.py` dosyasını kullanır.
 
 ---
 

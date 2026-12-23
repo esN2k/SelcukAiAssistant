@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
+@pytest.mark.canli
 class TestTranslateGemmaIntegration:
     """TranslateGemma 4B entegrasyon testleri (Helsinki-NLP replacement)"""
 
@@ -57,6 +58,7 @@ class TestTranslateGemmaIntegration:
         assert "Yapay Zeka" in result or "yapay zeka" in result.lower()
         print(f"✅ EN→TR: {text} → {result}")
 
+    @pytest.mark.asyncio
     async def test_glossary_preservation(self, service):
         """Akademik terimler korunuyor mu?"""
         test_cases = [

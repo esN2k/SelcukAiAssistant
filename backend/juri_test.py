@@ -58,7 +58,7 @@ TEST_CASES = [
     {"q": "Yaz okulu var mi?", "keywords": ["evet", "yaz", "temmuz"], "category": "Kayit"},
 ]
 
-def test_chat(question):
+def soru_sor(question):
     """Backend'e soru gonder ve cevap al"""
     try:
         response = requests.post(
@@ -115,7 +115,7 @@ def main():
         
         print(f"\n[{i}/{len(TEST_CASES)}] {q}")
         
-        answer = test_chat(q)
+        answer = soru_sor(q)
         
         if answer.startswith("HATA"):
             print(f"  X HATA: {answer}")
