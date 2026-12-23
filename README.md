@@ -8,11 +8,11 @@ This was my graduation project at Selçuk University, Computer Engineering (2025
 
 1. `backend/rag_ingest.py` splits the documents into chunks and embeds them with sentence-transformers.
 2. The vectors are stored in a FAISS index.
-3. For each question, the FastAPI backend finds the closest chunks and adds them to the prompt.
+3. For each question, the FastAPI backend searches the chunks by meaning (FAISS) and by keyword (BM25), and adds the best ones to the prompt.
 4. Ollama generates the answer. A Hugging Face model can be used instead.
 5. `backend/critical_facts.py` holds a short list of fixed facts, such as the city and the founding year. Questions about these are answered from the list, and an answer that contradicts it is corrected.
 
-The Flutter app shows the answer as it is generated. It also has voice input, conversation export, a model picker, and Turkish and English interfaces. The app can use Appwrite if you configure it.
+The Flutter app has voice input, conversation export, a model picker, and Turkish and English interfaces. The app can use Appwrite if you configure it.
 
 ## Running it
 
@@ -44,7 +44,7 @@ flutter run
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /chat` | Answer a question |
-| `POST /chat/stream` | Same, streamed |
+| `POST /chat/stream` | Same, sent as server-sent events |
 | `GET /models` | List available models |
 | `GET /rag/status` | State of the document index |
 | `GET /health` | Health check |
