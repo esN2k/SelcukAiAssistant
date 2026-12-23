@@ -151,19 +151,7 @@ async def startup_event():
         metadata_path = rag_data_path / "metadata_labse.pkl"
         
         if faiss_path.exists() and metadata_path.exists():
-            import faiss
-            import pickle
-            from rank_bm25 import BM25Okapi
-            
-            improved_rag_service.faiss_index = faiss.read_index(str(faiss_path))
-            
-            with open(metadata_path, 'rb') as f:
-                data = pickle.load(f)
-                improved_rag_service.documents = data['documents']
-                improved_rag_service.metadata = data['metadata']
-            
-            tokenized_docs = [doc.lower().split() for doc in improved_rag_service.documents]
-            improved_rag_service.bm25 = BM25Okapi(tokenized_docs)
+            improved_rag_service.hazir_indeksi_yukle(faiss_path, metadata_path)
             
             logger.info(f"✅ Geliştirilmiş RAG yüklendi: {improved_rag_service.faiss_index.ntotal} vektör (LaBSE 768-dim)")
             

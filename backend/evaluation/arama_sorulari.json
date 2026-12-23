@@ -1,0 +1,162 @@
+[
+ {
+  "soru": "Mezun olmak için genel not ortalamam en az kaç olmalı?",
+  "beklenen": "(agno|ortalama)[^.]{0,60}2[.,]00"
+ },
+ {
+  "soru": "What is the minimum GPA to graduate?",
+  "beklenen": "(agno|ortalama)[^.]{0,60}2[.,]00"
+ },
+ {
+  "soru": "Bilgisayar mühendisliğinde toplam kaç AKTS var?",
+  "beklenen": "240\\s*akts"
+ },
+ {
+  "soru": "Stajı kaç iş günü yapmam gerekiyor?",
+  "beklenen": "(20|40|30)\\s*iş\\s*g[üu]n"
+ },
+ {
+  "soru": "Staj başvurusu için hangi belgeler lazım?",
+  "beklenen": "zorunlu staj başvuru formu|staj tercih dilekçesi"
+ },
+ {
+  "soru": "Kendi iş yerimde staj yapabilir miyim?",
+  "beklenen": "kendi işyerimde staj"
+ },
+ {
+  "soru": "Veri haberleşmesi ve ağlar dersini kim veriyor?",
+  "beklenen": "veri haberleşmesi ve ağlar \\| 5 \\|"
+ },
+ {
+  "soru": "Programlama Dili-3 dersinin hocası kim?",
+  "beklenen": "programlama dili-3 \\| 5"
+ },
+ {
+  "soru": "Bulut bilişim dersi seçmeli mi, kaç AKTS?",
+  "beklenen": "bulut bilişim \\(4 akts\\)"
+ },
+ {
+  "soru": "İkinci öğretim mühendislik harcı ne kadar?",
+  "beklenen": "18[.,]919"
+ },
+ {
+  "soru": "DD ile dersten geçilir mi?",
+  "beklenen": "dd notu"
+ },
+ {
+  "soru": "Yabancı dil sınavı için hangi e-postaya yazabilirim?",
+  "beklenen": "ydyo@selcuk"
+ },
+ {
+  "soru": "Dişi kedi kısırlaştırma ücreti kaç lira?",
+  "beklenen": "dişi kedi kısırlaştırma 7,000"
+ },
+ {
+  "soru": "Yavru kedim kaç haftalıkken aşıya getirilmeli?",
+  "beklenen": "yavru kediler 7 haftalık"
+ },
+ {
+  "soru": "When should I bring my puppy for its first vaccination?",
+  "beklenen": "köpekler ise 5 haftalık"
+ },
+ {
+  "soru": "Üniversite hastanesinin telefon numarası nedir?",
+  "beklenen": "241 50 00|224 38 00"
+ },
+ {
+  "soru": "Tıp fakültesi hastanesinin başhekimi kim?",
+  "beklenen": "ilhan ece"
+ },
+ {
+  "soru": "Üniversitede kaç öğrenci topluluğu var?",
+  "beklenen": "\\d{2,3}\\+? öğrenci topluluğu"
+ },
+ {
+  "soru": "Kampüsün yüzde kaçı yeşil alan?",
+  "beklenen": "%57"
+ },
+ {
+  "soru": "SULabs çalışma saatleri nedir?",
+  "beklenen": "08:00 - 17:00"
+ },
+ {
+  "soru": "İleri teknoloji araştırma merkezinin adresi nedir?",
+  "beklenen": "yeni istanbul caddesi no:355c"
+ },
+ {
+  "soru": "Selçuk Bakış dergisi ne zamandan beri çıkıyor?",
+  "beklenen": "2004 yılından bu yana"
+ },
+ {
+  "soru": "Şikayet ve önerimi üniversiteye nasıl iletirim?",
+  "beklenen": "simer.{0,3}e gönderilen|öneri ve şikâyetleriniz"
+ },
+ {
+  "soru": "Bitirme projesinde denklemler nasıl numaralandırılır?",
+  "beklenen": "denklemlerin kendine ait bir numarası"
+ },
+ {
+  "soru": "Bitirme projesinin giriş bölümünde ne yazmalıyım?",
+  "beklenen": "giriş bölümünün son kısmında|araştırmanın amacı açıkça belirtil"
+ },
+ {
+  "soru": "Humboldt vakfı yılda kaç araştırma bursu veriyor?",
+  "beklenen": "yılda yaklaşık 500"
+ },
+ {
+  "soru": "How long can a Humboldt research stay last?",
+  "beklenen": "6-24 ay"
+ },
+ {
+  "soru": "3501 kariyer programına başvuru son günü ne zaman?",
+  "beklenen": "11/05/2025"
+ },
+ {
+  "soru": "Araştırma Dekanlığının telefonu nedir?",
+  "beklenen": "223 26 09"
+ },
+ {
+  "soru": "2209 projesinde etik kurul onayı nereden alınır?",
+  "beklenen": "yetkili etik kurul"
+ },
+ {
+  "soru": "Yunus Emre değil, Türkiye Bursları Başarı Bursu başvurusu hangi tarihlerde?",
+  "beklenen": "21 ekim . 22 kasım 2024"
+ },
+ {
+  "soru": "EUROSTUDENT anketi Türkiye'de kaç lisans öğrencisine gönderildi?",
+  "beklenen": "65[,.]000 lisans"
+ },
+ {
+  "soru": "Yükseköğretim Yeterlikler Komisyonu ne zaman kuruldu?",
+  "beklenen": "28\\.04\\.2006"
+ },
+ {
+  "soru": "Reddedilen projeler atölyesi ne zaman yapılacak?",
+  "beklenen": "31 ekim 2025"
+ },
+ {
+  "soru": "Batı Balkanlar Eureka çağrısında konu kısıtlaması var mı?",
+  "beklenen": "konu güdümü ve tematik kısıtlamalar bulunmamaktadır"
+ },
+ {
+  "soru": "Akıllı üretim (SMART) proje pazarı nerede düzenleniyor?",
+  "beklenen": "dublin"
+ },
+ {
+  "soru": "Beyşehir Turizm Fakültesi etik kuruluna hangi adresten ulaşırım?",
+  "beklenen": "beysehirturizm@selcuk"
+ },
+ {
+  "soru": "Kablosuz internete nasıl bağlanırım?",
+  "beklenen": "eduroam"
+ },
+ {
+  "soru": "Mezuniyet için kütüphane borcum olmaması gerekir mi?",
+  "beklenen": "kütüphane, barınak borcu"
+ },
+ {
+  "soru": "Ulusal iş birliği projelerinde TÜBİTAK proje süresi en fazla kaç ay?",
+  "beklenen": "en fazla (36|24) ay"
+ }
+]
