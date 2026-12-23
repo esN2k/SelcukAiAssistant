@@ -145,8 +145,11 @@ python rag_ingest.py --input ../docs --output ./data/rag
 ## 🧪 Testler
 
 ```bash
-# Tüm testleri çalıştır
-python -m pytest -v
+# Sunucu ve model gerektirmeyen testler (GitHub da bunları çalıştırır)
+python -m pytest -m "not canli"
+
+# Canlı testler: önce sunucuyu ve Ollama'yı aç (translategemma:4b kurulu olmalı)
+python -m pytest -m canli
 
 # Belirli test dosyası
 python -m pytest test_main.py -v

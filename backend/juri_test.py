@@ -3,10 +3,10 @@ JURI SUNUM KALITE TESTI - 31 Soru
 """
 import sys
 import requests
-import json
 from datetime import datetime
 
-sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 API_URL = "http://localhost:8000"
 
@@ -58,7 +58,7 @@ TEST_CASES = [
     {"q": "Yaz okulu var mi?", "keywords": ["evet", "yaz", "temmuz"], "category": "Kayit"},
 ]
 
-def test_chat(question):
+def soru_sor(question):
     """Backend'e soru gonder ve cevap al"""
     try:
         response = requests.post(
@@ -115,7 +115,7 @@ def main():
         
         print(f"\n[{i}/{len(TEST_CASES)}] {q}")
         
-        answer = test_chat(q)
+        answer = soru_sor(q)
         
         if answer.startswith("HATA"):
             print(f"  X HATA: {answer}")

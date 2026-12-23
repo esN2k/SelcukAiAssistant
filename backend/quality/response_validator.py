@@ -144,7 +144,7 @@ class CevapDogrulayici:
         """
         uyarilar = []
         haluninasyonlar = []
-        eklenen_kaynaklar = []
+        eklenen_kaynaklar: List[str] = []
         
         # Context metinlerini birleştir
         context_metni = "\n".join([
@@ -293,7 +293,7 @@ class CevapDogrulayici:
         contextler: List[Dict[str, Any]],
     ) -> Tuple[str, List[str]]:
         """Cevaba otomatik kaynak ekle."""
-        eklenen = []
+        eklenen: List[str] = []
         
         # Context kaynaklarını çıkar
         kaynaklar = []

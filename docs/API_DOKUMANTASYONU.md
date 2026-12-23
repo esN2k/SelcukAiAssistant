@@ -135,3 +135,5 @@ Tüm hata yanıtları şu biçimdedir:
 - `GET /admin/analytics/popular`: Popüler sorular
 - `GET /admin/analytics/hourly`: Saatlik istatistikler
 - `GET /admin/analytics/models`: Model kullanım istatistikleri
+
+Bu uçlar `X-Admin-Token` başlığı ister. Değeri `ADMIN_TOKEN` ortam değişkeniyle aynı olmalıdır. `ADMIN_TOKEN` boşsa uçlar 403 döner. Önbellek için Redis (`REDIS_URL`), kullanım kaydı için PostgreSQL (`POSTGRES_DSN`) gerekir. İkisi de yoksa sohbet çalışmaya devam eder.

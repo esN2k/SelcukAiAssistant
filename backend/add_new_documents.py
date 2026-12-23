@@ -84,7 +84,7 @@ def main():
                 'metadata': rag_service.metadata
             }, f)
         
-        logger.info(f"\nIndeks kaydedildi:")
+        logger.info("\nIndeks kaydedildi:")
         logger.info(f"  FAISS: {faiss_path}")
         logger.info(f"  Metadata: {metadata_path}")
         logger.info(f"  Toplam vektor: {new_total}")

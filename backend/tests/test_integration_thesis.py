@@ -14,7 +14,6 @@ Tez sunumu için TranslateGemma çeviri sistemini test eder.
 
 import pytest
 import pytest_asyncio
-import asyncio
 import time
 import sys
 from pathlib import Path
@@ -23,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
+@pytest.mark.canli
 class TestTranslateGemmaIntegration:
     """TranslateGemma 4B entegrasyon testleri (Helsinki-NLP replacement)"""
 
@@ -58,6 +58,7 @@ class TestTranslateGemmaIntegration:
         assert "Yapay Zeka" in result or "yapay zeka" in result.lower()
         print(f"✅ EN→TR: {text} → {result}")
 
+    @pytest.mark.asyncio
     async def test_glossary_preservation(self, service):
         """Akademik terimler korunuyor mu?"""
         test_cases = [
@@ -78,14 +79,14 @@ class TestTranslateGemmaIntegration:
 
         # First translation (may include model loading)
         start = time.time()
-        result = await service.translate(text, "tr", "en")
+        await service.translate(text, "tr", "en")
         duration = (time.time() - start) * 1000
 
         print(f"✅ Performance (first run): {duration:.0f}ms")
         
         # Second translation (should be faster, model loaded)
         start = time.time()
-        result2 = await service.translate("Merhaba dünya", "tr", "en")
+        await service.translate("Merhaba dünya", "tr", "en")
         duration2 = (time.time() - start) * 1000
         
         print(f"✅ Performance (second run): {duration2:.0f}ms")
@@ -94,7 +95,7 @@ class TestTranslateGemmaIntegration:
         assert duration2 < 3000, f"Translation took {duration2:.0f}ms (target: <3000ms)"
 
         if duration2 < 250:
-            print(f"   🎯 Faster than Helsinki-NLP!")
+            print("   🎯 Faster than Helsinki-NLP!")
 
     @pytest.mark.asyncio
     async def test_demo_scenario_translation(self, service):
@@ -148,7 +149,7 @@ class TestSystemReadiness:
     def test_no_helsinki_nlp_dependency(self):
         """Helsinki-NLP bağımlılığı kaldırıldı mı?"""
         try:
-            from transformers import MarianMTModel
+            from transformers import MarianMTModel  # noqa: F401
             print("⚠️  transformers hala yüklü (opsiyonel)")
         except ImportError:
             print("✅ Helsinki-NLP dependencies removed")
@@ -156,8 +157,6 @@ class TestSystemReadiness:
     def test_demo_scenario_1_faculty_question(self):
         """Demo Senaryosu 1: Fakülte sorusu"""
         question = "Teknoloji Fakültesinde kaç bölüm var?"
-        expected_keywords = ["4", "bölüm", "Bilgisayar", "Elektrik"]
-        
         assert len(question) > 0
         print(f"✅ Demo Q1 hazır: {question}")
 

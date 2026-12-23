@@ -40,7 +40,7 @@ jobs:
 
       - name: Test with Pytest
         working-directory: backend
-        run: python -m pytest -q
+        run: python -m pytest -q -m "not canli"
 
   api-smoke:
     runs-on: windows-latest

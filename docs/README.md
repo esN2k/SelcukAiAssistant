@@ -1,4 +1,4 @@
-﻿# Selçuk AI Akademik Asistan
+# Selçuk AI Akademik Asistan
 
 Selçuk Üniversitesi öğrencileri, akademisyenleri ve personeli için geliştirilmiş, yerel LLM (Large Language Model) tabanlı yapay zeka asistanı.
 

@@ -76,7 +76,6 @@ from utils import (
 )
 
 # Translation router import
-from api.endpoints.translate import router as translate_router
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +126,12 @@ else:
     logger.info("Appwrite yapılandırılmadı; sohbet kaydı atlandı.")
 
 
+@app.on_event("shutdown")
+async def shutdown_event() -> None:
+    """Kapanışta analitik veritabanı bağlantılarını kapatır."""
+    await analytics_service.close()
+
+
 @app.on_event("startup")
 async def startup_event():
     """Başlangıçta geliştirilmiş RAG sistemini ve kalite pipeline'ını yükler."""
@@ -146,19 +151,7 @@ async def startup_event():
         metadata_path = rag_data_path / "metadata_labse.pkl"
         
         if faiss_path.exists() and metadata_path.exists():
-            import faiss
-            import pickle
-            from rank_bm25 import BM25Okapi
-            
-            improved_rag_service.faiss_index = faiss.read_index(str(faiss_path))
-            
-            with open(metadata_path, 'rb') as f:
-                data = pickle.load(f)
-                improved_rag_service.documents = data['documents']
-                improved_rag_service.metadata = data['metadata']
-            
-            tokenized_docs = [doc.lower().split() for doc in improved_rag_service.documents]
-            improved_rag_service.bm25 = BM25Okapi(tokenized_docs)
+            improved_rag_service.hazir_indeksi_yukle(faiss_path, metadata_path)
             
             logger.info(f"✅ Geliştirilmiş RAG yüklendi: {improved_rag_service.faiss_index.ntotal} vektör (LaBSE 768-dim)")
             
@@ -187,7 +180,7 @@ async def startup_event():
                             if not validated:
                                 return "Bu konuda bilgim yok."
                             
-                            cevap = f"Bulunan bilgiler:\n"
+                            cevap = "Bulunan bilgiler:\n"
                             for i, ctx in enumerate(validated[:3], 1):
                                 cevap += f"{i}. {ctx['content'][:200]}...\n"
                                 cevap += f"   [Kaynak: {ctx.get('metadata', {}).get('source', 'Bilinmiyor')}]\n"
@@ -316,7 +309,7 @@ async def health() -> dict[str, Any]:
         "rag_system": {
             "enabled": rag_system_ready,
             "type": "improved_labse" if rag_system_ready else "legacy",
-            "vectors": improved_rag_service.faiss_index.ntotal if (rag_system_ready and improved_rag_service) else 0,
+            "vectors": improved_rag_service.faiss_index.ntotal if (rag_system_ready and improved_rag_service and improved_rag_service.faiss_index) else 0,
             "documents": len(improved_rag_service.documents) if (rag_system_ready and improved_rag_service) else 0
         }
     }
@@ -448,12 +441,23 @@ async def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
             citations=None,
         )
 
+    # Yanıtı değiştiren her şey anahtara girer: önceki mesajlar, dil ve ayarlar.
+    cache_ayarlari = {
+        "model_id": resolved.model_id,
+        "language": language,
+        "messages": [m.model_dump() for m in messages],
+        "rag_strict": rag_strict,
+        "rag_top_k": rag_top_k,
+        "temperature": request.temperature,
+        "top_p": request.top_p,
+        "max_tokens": request.max_tokens,
+    }
     cached = cache_service.get_cached_response(
-        question, request.model, rag_enabled
+        question, request.model, rag_enabled, cache_ayarlari
     )
     if cached:
         logger.info("request_id=%s event=cache_hit", request_id)
-        return ChatResponse(**cached)
+        return ChatResponse(**{**cached, "request_id": request_id})
     rag_context = ""
     citations: list[str] = []
 
@@ -572,9 +576,14 @@ async def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
         usage=_usage_to_schema(result.usage),
         citations=citations or None,
     )
-    cache_service.set_cached_response(
-        question, request.model, rag_enabled, response.model_dump()
-    )
+    if result.text != mesajlar.OLLAMA_YANIT_YOK:
+        cache_service.set_cached_response(
+            question,
+            request.model,
+            rag_enabled,
+            response.model_dump(),
+            cache_ayarlari,
+        )
 
     logger.info(
         "request_id=%s event=chat_done model=%s provider=%s latency_s=%.3f",
@@ -831,7 +840,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
         )
     cancel_token = CancellationToken()
 
-    async def event_generator() -> Any:
+    async def token_generator() -> Any:
         """Giriş: yok.
 
         Çıkış: SSE veri akışı.
@@ -931,7 +940,6 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
                             )
                         
                         # Appwrite'a kaydet
-                        question = next((m.content for m in reversed(messages) if m.role == "user"), "")
                         _log_chat(question=question, answer=accumulated_response)
                         
                         usage_schema = _usage_to_schema(chunk.usage)
@@ -980,7 +988,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
                     "request_id": request_id,
                 }
             )
-        except Exception as exc:
+        except Exception:
             cancel_token.cancel()
             yield sse_event(
                 {
@@ -991,7 +999,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
             )
 
     return StreamingResponse(
-        event_generator(),
+        token_generator(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -1017,7 +1025,7 @@ async def rag_status() -> dict[str, Any]:
         "embedding_model": "LaBSE (768-dim)",
         "search_type": "Hybrid (FAISS + BM25)",
         "guard_layers": 5,
-        "vectors": improved_rag_service.faiss_index.ntotal if improved_rag_service else 0,
+        "vectors": improved_rag_service.faiss_index.ntotal if (improved_rag_service and improved_rag_service.faiss_index) else 0,
         "documents": len(improved_rag_service.documents) if improved_rag_service else 0,
         "metadata_count": len(improved_rag_service.metadata) if improved_rag_service else 0,
         "index_file": "index_labse.faiss",
@@ -1049,7 +1057,7 @@ async def test_rag(query: str) -> dict[str, Any]:
         
         # Alan önceliklendirme
         contexts = boost_priority_documents(query, contexts)
-        logger.info(f"   Alan önceliklendirme uygulandı")
+        logger.info("   Alan önceliklendirme uygulandı")
         
         # Guard doğrulama
         validated = improved_rag_guard.validate_and_rerank(query, contexts)
@@ -1118,7 +1126,7 @@ async def run_quality_tests() -> dict[str, Any]:
         if not validated:
             return "Bu konuda bilgim yok."
         
-        cevap = f"Bulunan bilgiler:\n"
+        cevap = "Bulunan bilgiler:\n"
         for i, ctx in enumerate(validated[:3], 1):
             cevap += f"{i}. {ctx['content'][:200]}...\n"
             cevap += f"   [Kaynak: {ctx.get('metadata', {}).get('source', 'Bilinmiyor')}]\n"

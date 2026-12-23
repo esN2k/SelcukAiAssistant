@@ -196,6 +196,9 @@ class Config:
     # Analytics configuration
     POSTGRES_DSN: Optional[str] = os.getenv("POSTGRES_DSN") or None
 
+    # /admin uçları için anahtar. Boşsa uçlar kapalıdır.
+    ADMIN_TOKEN: Optional[str] = os.getenv("ADMIN_TOKEN") or None
+
     # Guardrails
     MAX_CONTEXT_TOKENS: int = int(os.getenv("MAX_CONTEXT_TOKENS", "4096"))
     MAX_OUTPUT_TOKENS: int = int(os.getenv("MAX_OUTPUT_TOKENS", "512"))

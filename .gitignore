@@ -77,9 +77,6 @@ tools/.tmp/
 /data/
 
 # Local uncommitted artifacts
-backend/api/
-backend/analytics_service.py
-backend/cache_service.py
 backend/providers/translate_provider.py
 backend/scrapers/
 backend/scripts/
@@ -92,4 +89,3 @@ continue_pipeline.sh
 master_pipeline.sh
 pipeline_watch.out
 pipeline_watch.sh
-lib/screen/translate_screen.dart

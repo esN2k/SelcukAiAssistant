@@ -4,7 +4,6 @@ Indexes existing scraped files and sets up the complete RAG system
 """
 
 import sys
-import json
 import logging
 from pathlib import Path
 from datetime import datetime
@@ -182,10 +181,10 @@ def initialize_and_index_rag(documents: List[Dict[str, Any]]):
                 'metadata': rag_service.metadata
             }, f)
         
-        logger.info(f"\nRAG index saved:")
+        logger.info("\nRAG index saved:")
         logger.info(f"  FAISS: {faiss_index_path}")
         logger.info(f"  Metadata: {metadata_path}")
-        logger.info(f"  Total vectors: {rag_service.faiss_index.ntotal}")
+        logger.info(f"  Total vectors: {len(rag_service.documents)}")
         
         return rag_service
         
@@ -268,7 +267,7 @@ def run_evaluation_tests(rag_service, guard):
                     'top_sources': [ctx['metadata'].get('source', 'unknown') for ctx in validated[:3]]
                 })
             else:
-                logger.info(f"No relevant contexts found")
+                logger.info("No relevant contexts found")
                 results.append({
                     'query': query,
                     'found': 0,
@@ -299,7 +298,7 @@ def generate_final_report(documents, rag_service, eval_results):
     report_lines.append(f"\nDate: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
     if documents:
-        report_lines.append(f"\nDOCUMENTS INDEXED:")
+        report_lines.append("\nDOCUMENTS INDEXED:")
         report_lines.append("-"*70)
         report_lines.append(f"Total Documents: {len(documents)}")
         report_lines.append(f"Web Pages: {sum(1 for d in documents if d['type'] == 'web')}")
@@ -307,26 +306,26 @@ def generate_final_report(documents, rag_service, eval_results):
         report_lines.append(f"DOCX: {sum(1 for d in documents if d['type'] == 'docx')}")
     
     if rag_service:
-        report_lines.append(f"\nRAG INDEX:")
+        report_lines.append("\nRAG INDEX:")
         report_lines.append("-"*70)
         report_lines.append(f"Total Vectors: {rag_service.faiss_index.ntotal}")
-        report_lines.append(f"Embedding Model: LaBSE (768-dim)")
-        report_lines.append(f"Search Type: Hybrid (FAISS + BM25)")
+        report_lines.append("Embedding Model: LaBSE (768-dim)")
+        report_lines.append("Search Type: Hybrid (FAISS + BM25)")
     
-    report_lines.append(f"\nGUARD SYSTEM:")
+    report_lines.append("\nGUARD SYSTEM:")
     report_lines.append("-"*70)
-    report_lines.append(f"Layers: 5 (Token + Semantic + Entity + Intent + Cross-Encoder)")
-    report_lines.append(f"Status: Active")
+    report_lines.append("Layers: 5 (Token + Semantic + Entity + Intent + Cross-Encoder)")
+    report_lines.append("Status: Active")
     
     if eval_results:
-        report_lines.append(f"\nEVALUATION RESULTS:")
+        report_lines.append("\nEVALUATION RESULTS:")
         report_lines.append("-"*70)
         total_queries = len(eval_results)
         successful = sum(1 for r in eval_results if r['found'] > 0)
         report_lines.append(f"Test Queries: {total_queries}")
         report_lines.append(f"Successful: {successful}/{total_queries} ({successful/total_queries*100:.1f}%)")
     
-    report_lines.append(f"\nNEXT STEPS:")
+    report_lines.append("\nNEXT STEPS:")
     report_lines.append("-"*70)
     report_lines.append("1. Test queries in your application")
     report_lines.append("2. Monitor accuracy and adjust thresholds")
@@ -362,7 +361,7 @@ def main():
     
     eval_results = run_evaluation_tests(rag_service, guard)
     
-    report = generate_final_report(documents, rag_service, eval_results)
+    generate_final_report(documents, rag_service, eval_results)
     
     end_time = datetime.now()
     duration = end_time - start_time

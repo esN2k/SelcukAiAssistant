@@ -247,10 +247,10 @@ def initialize_and_index_rag(documents: List[Dict[str, Any]]):
                 'metadata': rag_service.metadata
             }, f)
         
-        logger.info(f"\n✅ RAG index saved:")
+        logger.info("\n✅ RAG index saved:")
         logger.info(f"   FAISS: {faiss_index_path}")
         logger.info(f"   Metadata: {metadata_path}")
-        logger.info(f"   Total vectors: {rag_service.faiss_index.ntotal}")
+        logger.info(f"   Total vectors: {len(rag_service.documents)}")
         
         return rag_service
         
@@ -333,7 +333,7 @@ def run_evaluation_tests(rag_service, guard):
                     'top_sources': [ctx['metadata'].get('source', 'unknown') for ctx in validated[:3]]
                 })
             else:
-                logger.info(f"❌ No relevant contexts found")
+                logger.info("❌ No relevant contexts found")
                 results.append({
                     'query': query,
                     'found': 0,
@@ -364,7 +364,7 @@ def generate_final_report(scraping_results, documents, rag_service, eval_results
     report_lines.append(f"\n📅 Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
     if scraping_results:
-        report_lines.append(f"\n🌐 SCRAPING RESULTS:")
+        report_lines.append("\n🌐 SCRAPING RESULTS:")
         report_lines.append("─"*70)
         stats = scraping_results['stats']
         report_lines.append(f"URLs Processed: {stats['processed']}/{stats['total_urls']}")
@@ -375,28 +375,28 @@ def generate_final_report(scraping_results, documents, rag_service, eval_results
         report_lines.append(f"Failed URLs: {stats['failed']}")
     
     if documents:
-        report_lines.append(f"\n📚 RAG INDEX:")
+        report_lines.append("\n📚 RAG INDEX:")
         report_lines.append("─"*70)
         report_lines.append(f"Total Documents: {len(documents)}")
         if rag_service:
             report_lines.append(f"Total Vectors: {rag_service.faiss_index.ntotal}")
-        report_lines.append(f"Embedding Model: LaBSE (768-dim)")
-        report_lines.append(f"Search Type: Hybrid (FAISS + BM25)")
+        report_lines.append("Embedding Model: LaBSE (768-dim)")
+        report_lines.append("Search Type: Hybrid (FAISS + BM25)")
     
-    report_lines.append(f"\n🛡️ GUARD SYSTEM:")
+    report_lines.append("\n🛡️ GUARD SYSTEM:")
     report_lines.append("─"*70)
-    report_lines.append(f"Layers: 5 (Token + Semantic + Entity + Intent + Cross-Encoder)")
-    report_lines.append(f"Status: ✅ Active")
+    report_lines.append("Layers: 5 (Token + Semantic + Entity + Intent + Cross-Encoder)")
+    report_lines.append("Status: ✅ Active")
     
     if eval_results:
-        report_lines.append(f"\n🧪 EVALUATION RESULTS:")
+        report_lines.append("\n🧪 EVALUATION RESULTS:")
         report_lines.append("─"*70)
         total_queries = len(eval_results)
         successful = sum(1 for r in eval_results if r['found'] > 0)
         report_lines.append(f"Test Queries: {total_queries}")
         report_lines.append(f"Successful: {successful}/{total_queries} ({successful/total_queries*100:.1f}%)")
     
-    report_lines.append(f"\n🎯 NEXT STEPS:")
+    report_lines.append("\n🎯 NEXT STEPS:")
     report_lines.append("─"*70)
     report_lines.append("1. Review scraping results in: data/scraped/")
     report_lines.append("2. Test queries in your application")
@@ -425,7 +425,7 @@ async def main():
     
     start_time = datetime.now()
     
-    has_api_key = check_environment()
+    check_environment()
     
     scraping_results = await run_comprehensive_scraping()
     
@@ -437,7 +437,7 @@ async def main():
     
     eval_results = run_evaluation_tests(rag_service, guard)
     
-    report = generate_final_report(scraping_results, documents, rag_service, eval_results)
+    generate_final_report(scraping_results, documents, rag_service, eval_results)
     
     end_time = datetime.now()
     duration = end_time - start_time
