@@ -6,7 +6,7 @@ This was my graduation project at Selçuk University, Computer Engineering (2025
 
 ## How it works
 
-1. `backend/rag_ingest.py` splits the documents into chunks and embeds them with sentence-transformers.
+1. `backend/setup_rag_from_existing_data.py` splits the documents into chunks and embeds them with the LaBSE model.
 2. The vectors are stored in a FAISS index.
 3. For each question, the FastAPI backend searches the chunks by meaning (FAISS) and by keyword (BM25), and adds the best ones to the prompt.
 4. Ollama generates the answer. A Hugging Face model can be used instead.
