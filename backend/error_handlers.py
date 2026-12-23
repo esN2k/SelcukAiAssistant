@@ -104,7 +104,7 @@ def register_error_handlers(app: FastAPI) -> None:
         Çıkış: JSONResponse.
         İşleyiş: Doğrulama hatasını Türkçe döndürür.
         """
-        detay = _dogrulama_detayi(exc.errors())
+        detay = _dogrulama_detayi(list(exc.errors()))
         logger.info("Doğrulama hatası: %s", detay or "detay yok")
         return _hata_cevabi(422, mesajlar.DOGRULAMA_HATASI, detay=detay)
 

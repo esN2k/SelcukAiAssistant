@@ -92,4 +92,3 @@ continue_pipeline.sh
 master_pipeline.sh
 pipeline_watch.out
 pipeline_watch.sh
-lib/screen/translate_screen.dart

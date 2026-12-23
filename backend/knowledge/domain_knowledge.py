@@ -7,7 +7,7 @@ from typing import List, Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
-DOMAIN_KNOWLEDGE = {
+DOMAIN_KNOWLEDGE: Dict[str, Dict[str, Any]] = {
     "exam_schedule": {
         "aliases": [
             "sınav", "exam", "final", "vize", "ara sınav", "bütünleme", 
@@ -210,10 +210,10 @@ def suggest_domain(query: str) -> Optional[Dict[str, Any]]:
     Suggest a domain for a query with confidence score
     """
     query_lower = query.lower()
-    suggestions = []
+    suggestions: List[Dict[str, Any]] = []
     
     for domain, config in DOMAIN_KNOWLEDGE.items():
-        score = 0
+        score = 0.0
         
         # Check aliases (strong match)
         alias_matches = sum(1 for alias in config['aliases'] if alias in query_lower)
@@ -263,7 +263,7 @@ def filter_by_domain(query: str, documents: List[Dict[str, Any]]) -> List[Dict[s
     
     # If filtering removed everything, return original
     if not filtered:
-        logger.warning(f"⚠️ Domain filtering removed all documents, returning original set")
+        logger.warning("⚠️ Domain filtering removed all documents, returning original set")
         return documents
     
     logger.info(f"🔍 Domain filtering: {len(documents)} → {len(filtered)} documents")

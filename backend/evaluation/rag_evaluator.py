@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -155,6 +155,7 @@ class HallucinationDetector:
     
     def __init__(self, use_llm: bool = True, gemini_api_key: Optional[str] = None):
         self.use_llm = use_llm and GEMINI_AVAILABLE
+        self.model: Any = None
         
         if self.use_llm:
             api_key = gemini_api_key or os.getenv("GEMINI_API_KEY")
@@ -264,7 +265,7 @@ JSON formatında yanıt ver:
         Returns:
             (hallucination_score, details)
         """
-        details = {}
+        details: Dict[str, Any] = {}
         
         pattern_score = len(self.detect_pattern_hallucinations(answer)) / 5
         details["pattern_score"] = pattern_score
@@ -305,6 +306,7 @@ class RAGEvaluator:
         gemini_api_key: Optional[str] = None,
     ):
         self.use_llm = use_llm and GEMINI_AVAILABLE
+        self.model: Any = None
         
         if self.use_llm:
             api_key = gemini_api_key or os.getenv("GEMINI_API_KEY")
@@ -529,7 +531,7 @@ JSON formatında yanıt ver:
     
     def evaluate_batch(
         self,
-        test_cases: List[Dict[str, str]],
+        test_cases: List[Dict[str, Any]],
     ) -> List[EvaluationResult]:
         """
         Batch değerlendirme.

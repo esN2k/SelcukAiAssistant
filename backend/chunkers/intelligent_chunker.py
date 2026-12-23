@@ -20,7 +20,7 @@ import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ except ImportError:
     SENTENCE_TRANSFORMERS_AVAILABLE = False
 
 try:
-    import nltk
+    import nltk  # noqa: F401
     from nltk.tokenize import sent_tokenize
     NLTK_AVAILABLE = True
 except ImportError:
@@ -256,7 +256,7 @@ class SentenceChunker(BaseChunker):
         sentences = self._split_sentences(text)
         
         chunks = []
-        current_sentences = []
+        current_sentences: List[str] = []
         current_length = 0
         index = 0
         
@@ -325,7 +325,7 @@ class ParagraphChunker(BaseChunker):
         paragraphs = [p.strip() for p in paragraphs if p.strip()]
         
         chunks = []
-        current_paragraphs = []
+        current_paragraphs: List[str] = []
         current_length = 0
         index = 0
         

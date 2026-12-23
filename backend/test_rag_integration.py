@@ -2,7 +2,6 @@
 Test script for improved RAG integration
 """
 import requests
-import json
 
 BASE_URL = "http://localhost:8000"
 

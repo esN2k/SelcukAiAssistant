@@ -59,7 +59,7 @@ class TranslateMetrics(BaseModel):
     """Çeviri performans metrikleri."""
     total_latency_ms: int = Field(..., description="Toplam işlem süresi")
     chars_per_second: float = Field(..., description="Saniyede işlenen karakter")
-    model_load_time_ms: Optional[int] = Field(None, description="Model yükleme süresi (soğuk başlangıç)")
+    model_load_time_ms: Optional[int] = Field(default=None, description="Model yükleme süresi (soğuk başlangıç)")
 
 class TranslateResponse(BaseModel):
     original: str
@@ -79,7 +79,7 @@ def _detect_language(text: str) -> str:
     text_lower = text.lower()
     if any(c in text_lower for c in "çğıöşü"):
         return "tr"
-    if any(c in text for c in "\u0600\u06ff"): # Arapça/Farsça aralığı
+    if any("\u0600" <= c <= "\u06ff" for c in text): # Arapça/Farsça aralığı
         return "ar"
     if any("\u0400" <= c <= "\u04ff" for c in text):
         return "ru"

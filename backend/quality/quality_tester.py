@@ -26,7 +26,6 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
@@ -658,9 +657,9 @@ class KaliteTesti:
                 kategoriler[kategori]["basarisiz"] += 1
         
         # Başarı oranlarını hesapla
-        for kategori in kategoriler.values():
-            if kategori["toplam"] > 0:
-                kategori["basari_orani"] = kategori["basarili"] / kategori["toplam"]
+        for ozet in kategoriler.values():
+            if ozet["toplam"] > 0:
+                ozet["basari_orani"] = ozet["basarili"] / ozet["toplam"]
         
         return kategoriler
 

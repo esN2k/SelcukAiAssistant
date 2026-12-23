@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import mimetypes
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -86,7 +85,7 @@ class ProcessedDocument:
     processed_at: str = ""
     metadata: Dict[str, Any] = field(default_factory=dict)
     tables: List[List[List[str]]] = field(default_factory=list)
-    sections: List[Dict[str, str]] = field(default_factory=list)
+    sections: List[Dict[str, Any]] = field(default_factory=list)
     
     def __post_init__(self):
         if not self.content_hash:
@@ -112,7 +111,7 @@ class PDFProcessor:
         2. PyPDF2 (fallback)
         """
         text_parts = []
-        tables = []
+        tables: List[List[List[str]]] = []
         page_count = 0
         metadata = {}
         
@@ -131,8 +130,9 @@ class PDFProcessor:
                         if page_tables:
                             for table in page_tables:
                                 if table:
-                                    tables.append(table)
-                                    table_text = PDFProcessor._table_to_text(table)
+                                    rows = [[cell or "" for cell in row] for row in table]
+                                    tables.append(rows)
+                                    table_text = PDFProcessor._table_to_text(rows)
                                     text_parts.append(f"\n[Tablo - Sayfa {i+1}]\n{table_text}")
                 
                 if text_parts:
@@ -161,8 +161,8 @@ class PDFProcessor:
                 page_count = len(reader.pages)
                 metadata = dict(reader.metadata) if reader.metadata else {}
                 
-                for i, page in enumerate(reader.pages):
-                    page_text = page.extract_text()
+                for i, pdf_page in enumerate(reader.pages):
+                    page_text = pdf_page.extract_text()
                     if page_text:
                         text_parts.append(f"[Sayfa {i+1}]\n{page_text}")
                 
@@ -213,7 +213,7 @@ class DOCXProcessor:
             tables = []
             sections = []
             
-            current_section = {"title": "", "content": []}
+            current_section: Dict[str, Any] = {"title": "", "content": []}
             
             for element in doc.element.body:
                 if element.tag.endswith('p'):

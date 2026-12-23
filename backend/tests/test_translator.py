@@ -21,7 +21,7 @@ TEST KATEGORİLERİ:
 """
 import pytest
 import time
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 from services.translator import Translator
 
 
@@ -36,7 +36,7 @@ class TestBasicTranslation:
         translator = Translator(use_gpu=False)
         
         # Mock model çıktısı
-        with patch.object(translator.tr_en_model, 'generate') as mock_gen:
+        with patch.object(translator.tr_en_model, 'generate'):
             with patch.object(translator.tr_en_tokenizer, 'decode') as mock_dec:
                 mock_dec.return_value = "Hello world"
                 
@@ -55,7 +55,7 @@ class TestBasicTranslation:
         """
         translator = Translator(use_gpu=False)
         
-        with patch.object(translator.en_tr_model, 'generate') as mock_gen:
+        with patch.object(translator.en_tr_model, 'generate'):
             with patch.object(translator.en_tr_tokenizer, 'decode') as mock_dec:
                 mock_dec.return_value = "Merhaba dünya"
                 
@@ -168,7 +168,7 @@ class TestBatchTranslation:
         
         texts = ["Merhaba", "Nasılsın?", "İyi günler"]
         
-        with patch.object(translator.tr_en_model, 'generate') as mock_gen:
+        with patch.object(translator.tr_en_model, 'generate'):
             with patch.object(translator.tr_en_tokenizer, 'batch_decode') as mock_dec:
                 mock_dec.return_value = ["Hello", "How are you?", "Good day"]
                 

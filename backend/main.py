@@ -76,7 +76,6 @@ from utils import (
 )
 
 # Translation router import
-from api.endpoints.translate import router as translate_router
 
 logger = logging.getLogger(__name__)
 
@@ -187,7 +186,7 @@ async def startup_event():
                             if not validated:
                                 return "Bu konuda bilgim yok."
                             
-                            cevap = f"Bulunan bilgiler:\n"
+                            cevap = "Bulunan bilgiler:\n"
                             for i, ctx in enumerate(validated[:3], 1):
                                 cevap += f"{i}. {ctx['content'][:200]}...\n"
                                 cevap += f"   [Kaynak: {ctx.get('metadata', {}).get('source', 'Bilinmiyor')}]\n"
@@ -316,7 +315,7 @@ async def health() -> dict[str, Any]:
         "rag_system": {
             "enabled": rag_system_ready,
             "type": "improved_labse" if rag_system_ready else "legacy",
-            "vectors": improved_rag_service.faiss_index.ntotal if (rag_system_ready and improved_rag_service) else 0,
+            "vectors": improved_rag_service.faiss_index.ntotal if (rag_system_ready and improved_rag_service and improved_rag_service.faiss_index) else 0,
             "documents": len(improved_rag_service.documents) if (rag_system_ready and improved_rag_service) else 0
         }
     }
@@ -831,7 +830,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
         )
     cancel_token = CancellationToken()
 
-    async def event_generator() -> Any:
+    async def token_generator() -> Any:
         """Giriş: yok.
 
         Çıkış: SSE veri akışı.
@@ -931,7 +930,6 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
                             )
                         
                         # Appwrite'a kaydet
-                        question = next((m.content for m in reversed(messages) if m.role == "user"), "")
                         _log_chat(question=question, answer=accumulated_response)
                         
                         usage_schema = _usage_to_schema(chunk.usage)
@@ -980,7 +978,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
                     "request_id": request_id,
                 }
             )
-        except Exception as exc:
+        except Exception:
             cancel_token.cancel()
             yield sse_event(
                 {
@@ -991,7 +989,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
             )
 
     return StreamingResponse(
-        event_generator(),
+        token_generator(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -1017,7 +1015,7 @@ async def rag_status() -> dict[str, Any]:
         "embedding_model": "LaBSE (768-dim)",
         "search_type": "Hybrid (FAISS + BM25)",
         "guard_layers": 5,
-        "vectors": improved_rag_service.faiss_index.ntotal if improved_rag_service else 0,
+        "vectors": improved_rag_service.faiss_index.ntotal if (improved_rag_service and improved_rag_service.faiss_index) else 0,
         "documents": len(improved_rag_service.documents) if improved_rag_service else 0,
         "metadata_count": len(improved_rag_service.metadata) if improved_rag_service else 0,
         "index_file": "index_labse.faiss",
@@ -1049,7 +1047,7 @@ async def test_rag(query: str) -> dict[str, Any]:
         
         # Alan önceliklendirme
         contexts = boost_priority_documents(query, contexts)
-        logger.info(f"   Alan önceliklendirme uygulandı")
+        logger.info("   Alan önceliklendirme uygulandı")
         
         # Guard doğrulama
         validated = improved_rag_guard.validate_and_rerank(query, contexts)
@@ -1118,7 +1116,7 @@ async def run_quality_tests() -> dict[str, Any]:
         if not validated:
             return "Bu konuda bilgim yok."
         
-        cevap = f"Bulunan bilgiler:\n"
+        cevap = "Bulunan bilgiler:\n"
         for i, ctx in enumerate(validated[:3], 1):
             cevap += f"{i}. {ctx['content'][:200]}...\n"
             cevap += f"   [Kaynak: {ctx.get('metadata', {}).get('source', 'Bilinmiyor')}]\n"

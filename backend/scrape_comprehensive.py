@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 try:  # Optional dependency
     import docx  # type: ignore
 except Exception:  # pragma: no cover - optional
-    docx = None
+    docx = None  # type: ignore[assignment]
 
 _TURKISH_DOMAIN_MAP = str.maketrans(
     {

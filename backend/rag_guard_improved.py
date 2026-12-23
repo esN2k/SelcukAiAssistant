@@ -153,7 +153,7 @@ class ImprovedRAGGuard:
         Returns:
             (geçerli_mi, skor, detaylar) tuple'ı
         """
-        details = {}
+        details: Dict[str, Any] = {}
         
         # Katman 1: Token çakışması
         q_tokens = self._tokenize(question)
@@ -216,8 +216,7 @@ class ImprovedRAGGuard:
         """Metni tokenize eder ve temizler."""
         tokens = text.lower().split()
         # Durdurma kelimelerini ve kısa token'ları kaldır
-        tokens = {t for t in tokens if len(t) >= 3 and t not in self.stopwords}
-        return tokens
+        return {t for t in tokens if len(t) >= 3 and t not in self.stopwords}
     
     def _extract_entities(self, text: str) -> Set[str]:
         """Adlandırılmış varlıkları çıkarır (basit yaklaşım)."""

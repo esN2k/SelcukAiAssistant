@@ -64,7 +64,7 @@ import logging
 import time
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 import torch
 from transformers import MarianMTModel, MarianTokenizer

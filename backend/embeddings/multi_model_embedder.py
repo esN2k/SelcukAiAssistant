@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import os
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum
@@ -193,12 +192,12 @@ class SentenceTransformerEmbedder(BaseEmbedder):
         if not SENTENCE_TRANSFORMERS_AVAILABLE:
             raise ImportError("sentence-transformers paketi gerekli")
         
+        self._expected_dim: Optional[int] = None
         if isinstance(model, EmbeddingModel):
             self._model_name = model.value
             self._expected_dim = EmbeddingModel.get_dimension(model)
         else:
             self._model_name = model
-            self._expected_dim = None
         
         self._device = self._resolve_device(device)
         self._batch_size = batch_size
@@ -207,7 +206,10 @@ class SentenceTransformerEmbedder(BaseEmbedder):
         
         logger.info(f"Loading model: {self._model_name} on {self._device}")
         self._model = SentenceTransformer(self._model_name, device=self._device)
-        self._dimension = self._model.get_sentence_embedding_dimension()
+        dimension = self._model.get_sentence_embedding_dimension()
+        if dimension is None:
+            raise ValueError(f"{self._model_name} için embedding boyutu alınamadı")
+        self._dimension: int = dimension
         
         logger.info(f"✅ {self._model_name} yüklendi (dim={self._dimension})")
     
@@ -392,7 +394,7 @@ class EnsembleEmbedder(BaseEmbedder):
         elif self._combination_method == "average":
             combined = np.mean(all_embeddings, axis=0)
         elif self._combination_method == "weighted_average":
-            combined = sum(e * w for e, w in zip(all_embeddings, self._weights))
+            combined = np.sum([e * w for e, w in zip(all_embeddings, self._weights)], axis=0)
         else:
             combined = np.concatenate(all_embeddings)
         
@@ -431,6 +433,7 @@ class MultiModelEmbedder:
     ):
         self._use_cache = use_cache
         self._cache = EmbeddingCache(cache_dir) if use_cache else None
+        self._embedder: BaseEmbedder
         
         if ensemble or (models is not None and len(models) > 1):
             if models is None:

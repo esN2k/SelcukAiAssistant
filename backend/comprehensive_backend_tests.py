@@ -3,13 +3,10 @@ Comprehensive Backend Testing Suite for SelcukAI
 Tests all components: System Health, RAG, Guard, API Endpoints
 """
 import sys
-import subprocess
 from pathlib import Path
-import importlib.util
 import os
 import time
 from datetime import datetime
-import json
 
 # Add backend to path
 backend_path = Path("E:/SelcukAiAssistant/repo/backend")
@@ -118,7 +115,7 @@ def test_system_health():
         print(f"✅ {file_count} scraped files found")
     else:
         results["warnings"].append("No scraped data directory")
-        print(f"⚠️ No scraped data directory")
+        print("⚠️ No scraped data directory")
     
     # Test 7: System resources
     print("\n[7/10] Checking system resources...")
@@ -170,10 +167,10 @@ def test_system_health():
     
     if port_in_use:
         results["warnings"].append("Port 8000 already in use")
-        print(f"⚠️ Port 8000 is in use (server may already be running)")
+        print("⚠️ Port 8000 is in use (server may already be running)")
     else:
         results["passed"].append("Port 8000 available")
-        print(f"✅ Port 8000 available")
+        print("✅ Port 8000 available")
     
     # Test 10: GPU availability
     print("\n[10/10] Checking GPU availability (optional)...")
@@ -184,10 +181,10 @@ def test_system_health():
             print(f"✅ GPU available: {torch.cuda.get_device_name(0)}")
         else:
             results["warnings"].append("No GPU (using CPU)")
-            print(f"⚠️ No GPU detected (will use CPU)")
+            print("⚠️ No GPU detected (will use CPU)")
     except ImportError:
         results["warnings"].append("PyTorch not installed")
-        print(f"⚠️ PyTorch not installed (GPU unavailable)")
+        print("⚠️ PyTorch not installed (GPU unavailable)")
     
     # Summary
     print("\n" + "="*70)
@@ -198,7 +195,7 @@ def test_system_health():
     print(f"⚠️ Warnings: {len(results['warnings'])}")
     
     if results['failed']:
-        print(f"\n❌ CRITICAL FAILURES:")
+        print("\n❌ CRITICAL FAILURES:")
         for failure in results['failed']:
             print(f"   - {failure}")
     
@@ -511,13 +508,13 @@ def test_api_endpoints():
     
     # Check if server is running
     print("\n[0/5] Checking server status...")
+    import requests
     try:
-        import requests
-        response = requests.get(f"{base_url}/health", timeout=2)
-        print(f"✅ Server is running")
+        requests.get(f"{base_url}/health", timeout=2)
+        print("✅ Server is running")
         results["passed"].append("Server running")
-    except:
-        print(f"⚠️ Server not running - some tests will be skipped")
+    except requests.RequestException:
+        print("⚠️ Server not running - some tests will be skipped")
         results["warnings"].append("Server not running")
         return results
     
