@@ -26,8 +26,6 @@ from __future__ import annotations
 import logging
 import time
 from typing import Any, Dict, List, Optional
-import requests
-import json
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field

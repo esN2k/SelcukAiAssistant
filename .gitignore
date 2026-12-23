@@ -77,9 +77,6 @@ tools/.tmp/
 /data/
 
 # Local uncommitted artifacts
-backend/api/
-backend/analytics_service.py
-backend/cache_service.py
 backend/providers/translate_provider.py
 backend/scrapers/
 backend/scripts/

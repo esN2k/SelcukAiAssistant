@@ -1,9 +1,18 @@
 """
 Test script for improved RAG integration
 """
+import pytest
 import requests
 
 BASE_URL = "http://localhost:8000"
+TEST_SORULARI = [
+    "Selçuk Üniversitesi sınavları ne zaman?",
+    "Bilgisayar mühendisliği müfredatı nedir?",
+    "Kayıt için gerekli belgeler neler?",
+]
+
+# Çalışan bir sunucu ister: python -m pytest -m canli
+pytestmark = pytest.mark.canli
 
 def test_health():
     print("=" * 60)
@@ -33,6 +42,7 @@ def test_rag_status():
     print(f"Features: {', '.join(data['features'])}")
     print()
 
+@pytest.mark.parametrize("query", TEST_SORULARI)
 def test_rag_search(query):
     print("=" * 60)
     print(f"TEST: RAG Search - '{query}'")
@@ -60,14 +70,7 @@ if __name__ == "__main__":
         test_health()
         test_rag_status()
         
-        # Test queries
-        test_queries = [
-            "Selçuk Üniversitesi sınavları ne zaman?",
-            "Bilgisayar mühendisliği müfredatı nedir?",
-            "Kayıt için gerekli belgeler neler?"
-        ]
-        
-        for query in test_queries:
+        for query in TEST_SORULARI:
             test_rag_search(query)
         
         print("=" * 60)
