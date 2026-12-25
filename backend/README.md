@@ -111,8 +111,9 @@ PORT=8000
 
 # Ollama
 OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=llama3.1
+OLLAMA_MODEL=qwen3.5:4b
 OLLAMA_TIMEOUT=120
+OLLAMA_REPEAT_PENALTY=1.0
 
 # RAG
 RAG_ENABLED=true
@@ -140,6 +141,7 @@ python rag_ingest.py --input ../docs --output ./data/rag
 | `RAG_ENABLED` | RAG aktif mi | false |
 | `RAG_VECTOR_DB_PATH` | İndeks dizini | - |
 | `RAG_TOP_K` | Döndürülecek parça sayısı | 4 |
+| `RAG_CANDIDATES` | Yeniden sıralanan aday sayısı | 20 |
 | `RAG_CHUNK_SIZE` | Parça boyutu | 500 |
 
 ## 🧪 Testler

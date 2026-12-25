@@ -170,6 +170,9 @@ class Config:
     OLLAMA_TIMEOUT: int = int(os.getenv("OLLAMA_TIMEOUT", "180"))
     OLLAMA_MAX_RETRIES: int = int(os.getenv("OLLAMA_MAX_RETRIES", "3"))
     OLLAMA_RETRY_DELAY: float = float(os.getenv("OLLAMA_RETRY_DELAY", "1.0"))
+    # 1.0 ceza yok demektir. Daha yüksek değer, istemde geçen parçaların aynen
+    # yazılmasını zorlaştırır; belgeden sayı aktarırken rakam değişebilir.
+    OLLAMA_REPEAT_PENALTY: float = float(os.getenv("OLLAMA_REPEAT_PENALTY", "1.0"))
 
     # Logging configuration
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
@@ -211,6 +214,8 @@ class Config:
     RAG_CHUNK_SIZE: int = int(os.getenv("RAG_CHUNK_SIZE", "500"))
     RAG_CHUNK_OVERLAP: int = int(os.getenv("RAG_CHUNK_OVERLAP", "50"))
     RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", "4"))
+    # Sıralayıcıya giden aday sayısı. Modele yalnız en iyi RAG_TOP_K tanesi gider.
+    RAG_CANDIDATES: int = int(os.getenv("RAG_CANDIDATES", "20"))
     RAG_EMBEDDING_BATCH_SIZE: int = int(
         os.getenv("RAG_EMBEDDING_BATCH_SIZE", "16")
     )
@@ -249,6 +254,8 @@ class Config:
             errors.append("OLLAMA_TIMEOUT en az 1 saniye olmalıdır.")
         if cls.OLLAMA_MAX_RETRIES < 1:
             errors.append("OLLAMA_MAX_RETRIES en az 1 olmalı.")
+        if cls.OLLAMA_REPEAT_PENALTY <= 0:
+            errors.append("OLLAMA_REPEAT_PENALTY sıfırdan büyük olmalı.")
         if cls.OLLAMA_RETRY_DELAY < 0:
             errors.append("OLLAMA_RETRY_DELAY negatif olamaz.")
         if cls.PORT < 1 or cls.PORT > 65535:
@@ -281,6 +288,8 @@ class Config:
                 )
             if cls.RAG_TOP_K < 1:
                 errors.append("RAG_TOP_K en az 1 olmalı.")
+            if cls.RAG_CANDIDATES < 1:
+                errors.append("RAG_CANDIDATES en az 1 olmalı.")
             if cls.RAG_EMBEDDING_BATCH_SIZE < 1:
                 errors.append("RAG_EMBEDDING_BATCH_SIZE en az 1 olmalı.")
 

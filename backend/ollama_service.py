@@ -60,6 +60,23 @@ class OllamaService:
             )
 
     @staticmethod
+    def _secenekler(temperature: float, top_p: float, max_tokens: int) -> dict[str, Any]:
+        """Giriş: Üretim parametreleri.
+
+        Çıkış: Ollama `options` sözlüğü.
+        İşleyiş: Bağlam boyu açıkça verilir; verilmezse Ollama kendi
+        varsayılanını kullanır ve uzun istemin başını atabilir.
+        """
+        return {
+            "temperature": temperature,
+            "top_p": top_p,
+            "top_k": 40,
+            "repeat_penalty": Config.OLLAMA_REPEAT_PENALTY,
+            "num_predict": max_tokens,
+            "num_ctx": Config.MAX_CONTEXT_TOKENS,
+        }
+
+    @staticmethod
     def _clean_reasoning_artifacts(text: str) -> str:
         """Giriş: Ham metin.
 
@@ -95,8 +112,8 @@ class OllamaService:
 
         text = re.sub(r"\n{3,}", "\n\n", text).strip()
 
-        if len(text) < 15:
-            if len(original_text.strip()) > 20 and "<think>" not in original_text.lower():
+        if not text:
+            if "<think>" not in original_text.lower():
                 return original_text.strip()
             return "Merhaba! Ben Selçuk AI Asistanı. Size nasıl yardımcı olabilirim?"
 
@@ -125,14 +142,9 @@ class OllamaService:
                         "model": model,
                         "messages": messages,
                         "stream": False,
-                        "options": {
-                            "temperature": temperature,
-                            "top_p": top_p,
-                            "top_k": 40,
-                            "repeat_penalty": 1.2,
-                            "num_predict": max_tokens,
-                        },
-                        "stop": ["\n\n\n", "Selçuk Üniversitesi'nin ana kampüsü"],
+                        # Düşünen modellerde yanıt payı düşünceye gitmesin.
+                        "think": False,
+                        "options": self._secenekler(temperature, top_p, max_tokens),
                     }
 
                     response = await client.post(
@@ -204,14 +216,9 @@ class OllamaService:
             "model": model,
             "messages": messages,
             "stream": True,
-            "options": {
-                "temperature": temperature,
-                "top_p": top_p,
-                "top_k": 40,
-                "repeat_penalty": 1.2,
-                "num_predict": max_tokens,
-            },
-            "stop": ["\n\n\n", "Selçuk Üniversitesi'nin ana kampüsü"],
+            # Düşünen modellerde yanıt payı düşünceye gitmesin.
+            "think": False,
+            "options": self._secenekler(temperature, top_p, max_tokens),
         }
 
         try:

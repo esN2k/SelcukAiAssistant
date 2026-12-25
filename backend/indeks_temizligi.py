@@ -18,6 +18,10 @@ PROJE_BELGELERI = re.compile(
 _SOZCUK = re.compile(r"\w+")
 _BOSLUK = re.compile(r"\s+")
 _PDF_XREF = re.compile(r"\d{10} \d{5} [nf]\b")
+_TARAMA_BILGISI = re.compile(
+    r"SOURCE_URL:\s*\S+\s*|TITLE:\s*|SCRAPED_AT:\s*\S+\s*|CONTENT_HASH:\s*\S+\s*"
+)
+_LIRA_SIMGESI = re.compile(r"₺\s*(\d[\d.,]*)")
 _KOK_UZUNLUGU = 5
 
 
@@ -48,6 +52,17 @@ def sozcuklere_ayir(metin: str) -> List[str]:
     "stajı" ile "stajın" böylece aynı köke yaklaşır.
     """
     return [s[:_KOK_UZUNLUGU] for s in _SOZCUK.findall(turkce_kucult(metin))]
+
+
+def parca_metni(metin: str) -> str:
+    """Tarayıcının sayfa başına yazdığı adres, tarih ve özet satırlarını atar.
+
+    Özet (CONTENT_HASH) rastgele rakamlar, tarih ise belgeyle ilgisiz bir yıl
+    taşır; ikisi de sıralayıcıya ve modele gereksiz sayı olarak gider. Lira
+    simgesi de açılır, çünkü Turkcell modeli onu "Rupi" diye okuyor.
+    """
+    metin = _TARAMA_BILGISI.sub("", metin).strip()
+    return _LIRA_SIMGESI.sub(r"\1 TL", metin)
 
 
 def okunamaz_mi(metin: str) -> bool:

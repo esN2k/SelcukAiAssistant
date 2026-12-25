@@ -16,7 +16,7 @@ yapay zekaya nasıl davranması gerektiğini söyler.
 • SELCUK_CORE_FACTS: Selçuk Üniversitesi'nin kritik bilgileri
 • SELCUK_UNIVERSITY_SYSTEM_PROMPT: Türkçe sistem promptu
 • DEFAULT_SYSTEM_PROMPT_EN: İngilizce sistem promptu
-• RAG_RULES_TR/EN: RAG modu kuralları
+• RAG_SYSTEM_PROMPT_TR/EN: Belgeye dayalı yanıt kuralları
 
 KRİTİK BİLGİLER (prompt içinde vurgulanır):
 • Konum: Konya (İzmir DEĞİL!)
@@ -26,7 +26,8 @@ KRİTİK BİLGİLER (prompt içinde vurgulanır):
 
 FONKSİYONLAR:
 • build_default_system_prompt(language): Temel sistem promptunu oluşturur
-• build_rag_system_prompt(...): RAG bağlamıyla prompt oluşturur
+• rag_system_prompt(...): Belgeye dayalı yanıtın sistem promptu
+• build_rag_user_message(...): Belgeleri ve soruyu tek mesajda toplar
 • rag_no_source_message(language): "Kaynak bulunamadı" mesajı
 
 ÖRNEK KULLANIM:
@@ -36,6 +37,8 @@ from prompts import build_default_system_prompt
 prompt_tr = build_default_system_prompt("tr")
 prompt_en = build_default_system_prompt("en")
 """
+
+from typing import Sequence
 
 # Core facts about Selçuk University that must be accurate
 SELCUK_CORE_FACTS = """
@@ -153,20 +156,40 @@ def build_default_system_prompt(language: str) -> str:
     return f"{base.strip()}\n\n{guard}"
 
 
-RAG_RULES_TR = (
-    "RAG KURALLARI:\n"
-    "- Yanıtlarını yalnızca sağlanan kaynak parçalarına dayandır.\n"
-    "- Kaynaklarda yoksa: \"Bu bilgi kaynaklarda yok. Bu konuda kesin bilgiye sahip değilim.\" de.\n"
-    "- Tahmin etme, kaynak uydurma.\n"
+RAG_SYSTEM_PROMPT_TR = (
+    "Sen Selçuk Üniversitesi'nin yardımcı asistanısın. Soruyu, sana verilen "
+    "belgelere bakarak yanıtla.\n"
+    "Kurallar:\n"
+    "- Kısa yaz: çoğu soru için bir iki cümle yeter.\n"
+    "- Sayı, tarih, ad, telefon ve e-postayı belgede yazdığı gibi aynen aktar.\n"
+    "- Belgelerde olmayan bilgi, örnek, tahmin ya da öneri ekleme.\n"
 )
 
-RAG_RULES_EN = (
-    "RAG RULES:\n"
-    "- Base your answer only on the provided source snippets.\n"
-    "- If the sources do not contain the answer, say: "
-    "\"This information is not in the sources. I do not have verified information.\".\n"
-    "- Do not guess or invent sources.\n"
+RAG_SYSTEM_PROMPT_EN = (
+    "You are the assistant of Selçuk University. Answer the question from the "
+    "documents you are given. The documents are in Turkish; answer in English.\n"
+    "Rules:\n"
+    "- Be brief: one or two sentences are enough for most questions.\n"
+    "- Copy numbers, dates, names, phone numbers and e-mail addresses exactly.\n"
+    "- Do not add information, examples, guesses or advice from outside the documents.\n"
 )
+
+
+def rag_system_prompt(language: str, strict: bool) -> str:
+    """Giriş: Dil kodu ve sıkı kaynak modu.
+
+    Çıkış: Belgeye dayalı yanıt için kısa sistem promptu.
+    İşleyiş: Sıkı modda yanıt belgede yoksa söylenecek cümleyi ekler.
+    """
+    en = language.lower().startswith("en")
+    base = RAG_SYSTEM_PROMPT_EN if en else RAG_SYSTEM_PROMPT_TR
+    if strict and en:
+        return base + "- If the answer is not in the documents, write only: This information is not in the sources."
+    if strict:
+        return base + "- Yanıt belgelerde yoksa yalnız şunu yaz: Bu bilgi kaynaklarda yok."
+    if en:
+        return base + "- If the answer is not in the documents, say so first, then answer briefly."
+    return base + "- Yanıt belgelerde yoksa önce bunu söyle, sonra kısaca yanıtla."
 
 
 def rag_no_source_message(language: str) -> str:
@@ -180,21 +203,15 @@ def rag_no_source_message(language: str) -> str:
     return "Bu bilgi kaynaklarda yok. Bu konuda kesin bilgiye sahip değilim."
 
 
-def build_rag_system_prompt(
-    base_prompt: str,
-    context: str,
-    language: str,
-    strict: bool,
-) -> str:
-    """Giriş: Taban prompt, kaynak bağlamı, dil ve strict modu.
+def build_rag_user_message(question: str, passages: Sequence[str], language: str) -> str:
+    """Giriş: Soru, belge parçaları ve dil.
 
-    Çıkış: RAG kuralları eklenmiş sistem promptu.
-    İşleyiş: Dil ve strict moduna göre açıklama ekler.
+    Çıkış: Belgeleri ve soruyu taşıyan kullanıcı mesajı.
+    İşleyiş: Soruyu en sona koyar; küçük modeller sondaki metne daha iyi uyar.
     """
-    rules = RAG_RULES_EN if language.lower().startswith("en") else RAG_RULES_TR
-    strict_note = "Mod: STRICT\n" if strict else ""
-    header = "Sources" if language.lower().startswith("en") else "Kaynaklar"
-    return (
-        f"{base_prompt.strip()}\n\n{rules}{strict_note}\n"
-        f"{header}:\n{context.strip()}"
+    en = language.lower().startswith("en")
+    belge, basliklar, soru = (
+        ("Document", "Documents", "Question") if en else ("Belge", "Belgeler", "Soru")
     )
+    metin = "\n\n".join(f"[{belge} {i}]\n{p}" for i, p in enumerate(passages, 1))
+    return f"{basliklar}:\n\n{metin}\n\n{soru}: {question}"

@@ -56,10 +56,12 @@ from analytics_service import analytics_service
 from api import error_messages as mesajlar
 from cache_service import cache_service
 from critical_facts import apply_guard, get_critical_answer, is_selcuk_related, is_greeting
-from prompts import build_rag_system_prompt, rag_no_source_message
+from prompts import rag_no_source_message
 from rag_guard import apply_rag_guard, is_context_relevant
 from rag_service_improved import ImprovedRAGService
 from rag_guard_improved import ImprovedRAGGuard
+from indeks_temizligi import parca_metni
+from rag_yaniti import kaynak_adi, rag_mesajlari, yaniti_denetle
 from quality.entegrasyon import KaliteliRAGPipeline
 from quality.quality_tester import KaliteTesti
 from knowledge.domain_knowledge import boost_priority_documents
@@ -286,6 +288,26 @@ def _log_chat(question: str, answer: str) -> None:
         logger.error("Sohbet günlüğe yazılamadı: %s", exc)
 
 
+def _belgeleri_getir(question: str, top_k: int) -> tuple[list[str], list[str]]:
+    """Giriş: Soru ve modele verilecek parça sayısı.
+
+    Çıkış: Parça metinleri ve kaynak dosya adları.
+    İşleyiş: Çok aday arar, sıralayıcıyla en iyi top_k tanesini seçer.
+    """
+    if rag_system_ready and improved_rag_service and improved_rag_guard:
+        adaylar = improved_rag_service.hybrid_search(
+            question, top_k=max(top_k, Config.RAG_CANDIDATES)
+        )
+        secilen = improved_rag_guard.validate_and_rerank(question, adaylar)[:top_k]
+        kaynaklar = [kaynak_adi(c["metadata"]) for c in secilen]
+        return [parca_metni(c["content"]) for c in secilen], list(dict.fromkeys(kaynaklar))
+
+    logger.warning("Geliştirilmiş RAG hazır değil, eski sisteme geçiliyor")
+    from rag_service import rag_service
+    context, citations = rag_service.get_context(question, top_k=top_k)
+    return ([context] if context else []), citations
+
+
 @app.get("/")
 async def root() -> dict[str, str]:
     """Giriş: yok.
@@ -459,32 +481,16 @@ async def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
         logger.info("request_id=%s event=cache_hit", request_id)
         return ChatResponse(**{**cached, "request_id": request_id})
     rag_context = ""
+    parcalar: list[str] = []
     citations: list[str] = []
 
     if rag_enabled:
         try:
-            if rag_system_ready and improved_rag_service and improved_rag_guard:
-                logger.info("request_id=%s Geliştirilmiş RAG sistemi kullanılıyor (LaBSE + Hibrit)", request_id)
-                contexts = improved_rag_service.hybrid_search(question, top_k=rag_top_k)
-                contexts = boost_priority_documents(question, contexts)
-                validated_contexts = improved_rag_guard.validate_and_rerank(question, contexts)
-                
-                if validated_contexts:
-                    rag_context = "\n\n---\n\n".join([
-                        f"[Kaynak: {Path(c['metadata']['source']).stem}]\n{c['content']}"
-                        for c in validated_contexts[:3]
-                    ])
-                    citations = [Path(c['metadata']['source']).name for c in validated_contexts[:3]]
-                    logger.info("request_id=%s Geliştirilmiş RAG: %d bağlam, %d kaynak", 
-                               request_id, len(validated_contexts), len(citations))
-                else:
-                    logger.warning("request_id=%s Geliştirilmiş RAG: Tüm bağlamlar guard tarafından reddedildi", request_id)
-                    rag_context = ""
-                    citations = []
-            else:
-                logger.warning("request_id=%s Geliştirilmiş RAG hazır değil, eski sisteme geçiliyor", request_id)
-                from rag_service import rag_service
-                rag_context, citations = rag_service.get_context(question, top_k=rag_top_k)
+            parcalar, citations = await asyncio.to_thread(
+                _belgeleri_getir, question, rag_top_k
+            )
+            rag_context = "\n\n".join(parcalar)
+            logger.info("request_id=%s RAG: %d parça", request_id, len(parcalar))
         except RuntimeError as exc:
             raise SunucuHatasi(detay=mesajlar.RAG_HAZIR_DEGIL) from exc
         
@@ -516,21 +522,18 @@ async def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
                     usage=None,
                     citations=None,
                 )
-        messages[0].content = build_rag_system_prompt(
-            messages[0].content,
-            rag_context,
-            language,
-            rag_strict,
-        )
+        messages = rag_mesajlari(messages, parcalar, language, rag_strict)
     messages = trim_messages_for_context(messages, Config.MAX_CONTEXT_TOKENS)
     max_tokens = clamp_max_tokens(request.max_tokens, Config.MAX_OUTPUT_TOKENS)
+    # Belgeden aktarırken rastgelelik istenmez; aynı soru aynı yanıtı alsın.
+    temperature = 0.0 if rag_context else request.temperature
 
     try:
         async with asyncio.timeout(Config.REQUEST_TIMEOUT):
             result = await provider.generate(
                 messages=[m.model_dump() for m in messages],
                 model_id=resolved.model_id,
-                temperature=request.temperature,
+                temperature=temperature,
                 top_p=request.top_p,
                 max_tokens=max_tokens,
                 request_id=request_id,
@@ -550,9 +553,12 @@ async def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
             rag_context,
             language,
         )
+    kaynak_goster = True
+    if rag_context and rag_strict:
+        answer, kaynak_goster = yaniti_denetle(answer, parcalar, question, language)
     # Kritik guard her zaman aktif (yanlış bilgileri düzeltir)
     answer, guard_applied = apply_guard(question, answer, language)
-    if guard_applied or rag_guarded:
+    if guard_applied or rag_guarded or not kaynak_goster:
         citations = []
     _log_chat(question=question, answer=answer)
 
@@ -659,6 +665,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
     critical_answer = get_critical_answer(question, language)
     citations: list[str] = []
     rag_context = ""
+    parcalar: list[str] = []
     rag_error: Optional[str] = None
 
     if critical_answer:
@@ -692,35 +699,18 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
 
     if rag_enabled:
         try:
-            if rag_system_ready and improved_rag_service and improved_rag_guard:
-                contexts = improved_rag_service.hybrid_search(question, top_k=rag_top_k)
-                from knowledge.domain_knowledge import boost_priority_documents
-                contexts = boost_priority_documents(question, contexts)
-                validated_contexts = improved_rag_guard.validate_and_rerank(question, contexts)
-                
-                if validated_contexts:
-                    rag_context = "\n\n---\n\n".join([
-                        f"[Kaynak: {Path(c['metadata']['source']).stem}]\n{c['content']}"
-                        for c in validated_contexts[:3]
-                    ])
-                    citations = [Path(c['metadata']['source']).name for c in validated_contexts[:3]]
-                else:
-                    rag_context = ""
-                    citations = []
-            else:
-                from rag_service import rag_service
-                rag_context, citations = rag_service.get_context(question, top_k=rag_top_k)
+            parcalar, citations = await asyncio.to_thread(
+                _belgeleri_getir, question, rag_top_k
+            )
+            rag_context = "\n\n".join(parcalar)
         except RuntimeError as exc:
             rag_error = str(exc)
         if rag_context:
-            messages[0].content = build_rag_system_prompt(
-                messages[0].content,
-                rag_context,
-                language,
-                rag_strict,
-            )
+            messages = rag_mesajlari(messages, parcalar, language, rag_strict)
     messages = trim_messages_for_context(messages, Config.MAX_CONTEXT_TOKENS)
     max_tokens = clamp_max_tokens(request.max_tokens, Config.MAX_OUTPUT_TOKENS)
+    # Belgeden aktarırken rastgelelik istenmez; aynı soru aynı yanıtı alsın.
+    temperature = 0.0 if rag_context else request.temperature
     guard_stream = is_selcuk_related(question) or rag_enabled
     if guard_stream:
         async def event_generator() -> Any:
@@ -775,7 +765,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
                     result = await provider.generate(
                         messages=[m.model_dump() for m in messages],
                         model_id=resolved.model_id,
-                        temperature=request.temperature,
+                        temperature=temperature,
                         top_p=request.top_p,
                         max_tokens=max_tokens,
                         request_id=request_id,
@@ -809,10 +799,15 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
                     rag_context,
                     language,
                 )
+            kaynak_goster = True
+            if rag_context and rag_strict:
+                answer, kaynak_goster = yaniti_denetle(
+                    answer, parcalar, question, language
+                )
             answer, guarded = apply_guard(question, answer, language)
             _log_chat(question=question, answer=answer)
             usage_schema = _usage_to_schema(result.usage)
-            citations_out = None if (guarded or rag_guarded) else (citations or None)
+            citations_out = None if (guarded or rag_guarded or not kaynak_goster) else (citations or None)
             yield sse_event(
                 {
                     "type": "token",
@@ -900,7 +895,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> StreamingR
                 async for chunk in provider.stream(
                     messages=[m.model_dump() for m in messages],
                     model_id=resolved.model_id,
-                    temperature=request.temperature,
+                    temperature=temperature,
                     top_p=request.top_p,
                     max_tokens=max_tokens,
                     request_id=request_id,
