@@ -4,31 +4,19 @@ GELİŞTİRİLMİŞ RAG GUARD SİSTEMİ
 ═══════════════════════════════════════════════════════════════════════════════
 
 Modül: rag_guard_improved.py
-Açıklama: 5-katmanlı doğrulama ile bilgi güvenliği sağlama
-
-Guard Katmanları:
-    1. Token Overlap      - Sorgu ve dokuman arasında kelime çakışması kontrolü
-    2. Semantic Similar.  - LaBSE cosine similarity ile anlam benzerliği
-    3. Entity Matching    - İsim, tarih, sayı eşleştirmesi
-    4. Intent Validation  - Soru niyeti ve dokuman konusu uyumu
-    5. Cross-Encoder      - Final re-ranking ve doğrulama
+Açıklama: Aranan parçaları sıralar, ilgisizleri eler
 
 Çalışma Mantığı:
-    Her dokuman 5 katmandan geçer:
-        - Katman 1-4: Binary (geçer/geçmez) + skor
-        - Katman 5: Re-ranking (sıralama iyileştirme)
-    
-    Final skor = weighted average (ağırlıklı ortalama)
-    
-    Eşik değerler:
-        - Minimum skor: 0.20-0.25 (bunun altı reddedilir)
-        - İyi skor: 0.4+
-        - Mükemmel skor: 0.6+
+    1. Çok dilli sıralayıcı (cross-encoder) soruyu her adayla birlikte okur ve
+       puanlar. Puanı ALT_SINIR'ın altında kalan ya da en iyiden AZAMI_FARK
+       kadar geride olan aday atılır.
+    2. Sıralayıcı yüklenemezse eski dört katman (sözcük çakışması, anlam
+       benzerliği, varlık, niyet) ağırlıklı ortalamayla karar verir.
 
-Performans:
-    - İlgili dokuman kabul: 94.2% doğruluk
-    - İlgisiz dokuman red: 80% rejection rate
-    - İşlem süresi: ~100ms per dokuman
+    Eski katmanlar sıralayıcıyla birlikte çalıştırılmaz: doğru parçaların bir
+    kısmını niyet sözcüğü tutmadığı için eliyorlardı.
+
+    Sınırlar evaluation/yanit_sorulari.json ile seçildi.
 
 Güvenlik:
     - Hallucination önleme (LLM'in uydurmasını engelleme)
@@ -40,6 +28,8 @@ Yazar: SelçukAI Ekibi
 """
 import logging
 from typing import List, Dict, Any, Tuple, Set
+
+from indeks_temizligi import parca_metni
 
 logger = logging.getLogger(__name__)
 
@@ -55,12 +45,11 @@ class ImprovedRAGGuard:
     """
     Geliştirilmiş RAG Guard Sınıfı.
     
-    5-katmanlı doğrulama mekanizması:
+    Sıralayıcı yoksa kullanılan katmanlar:
         1. Token overlap - Kelime çakışması kontrolü
         2. Semantic similarity - Anlam benzerliği
         3. Entity matching - Varlık eşleştirme
         4. Intent validation - Niyet doğrulama
-        5. Cross-encoder re-ranking - Final sıralama
     
     Attributes:
         similarity_model: Anlam benzerliği modeli
@@ -69,14 +58,22 @@ class ImprovedRAGGuard:
         stopwords: Durdurma kelimeleri seti
     """
     
+    # Türkçe dahil 14 dilde eğitilmiş sıralayıcı; öncekisi yalnız İngilizceydi.
+    SIRALAYICI = 'cross-encoder/mmarco-mMiniLMv2-L12-H384-v1'
+    ALT_SINIR = -4.0
+    AZAMI_FARK = 6.0
+    
     def __init__(self):
+        self.similarity_model = None
+        self.reranker = None
         if SENTENCE_TRANSFORMERS_AVAILABLE:
-            self.similarity_model = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
-            self.reranker = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')
-            logger.info("✅ RAG Guard semantik modellerle başlatıldı")
+            try:
+                self.reranker = CrossEncoder(self.SIRALAYICI, max_length=512)
+                logger.info("✅ RAG Guard sıralayıcıyla başlatıldı")
+            except Exception as e:
+                logger.warning(f"⚠️ Sıralayıcı yüklenemedi, eski katmanlar kullanılacak: {e}")
+                self.similarity_model = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
         else:
-            self.similarity_model = None
-            self.reranker = None
             logger.warning("⚠️ RAG Guard semantik modeller olmadan çalışıyor")
         
         # Niyet anahtar kelimeleri
@@ -114,6 +111,12 @@ class ImprovedRAGGuard:
             logger.warning("⚠️ Doğrulanacak bağlam yok")
             return []
         
+        if self.reranker:
+            try:
+                return self._rerank_and_filter(query, contexts)
+            except Exception as e:
+                logger.error(f"❌ Sıralama başarısız, eski katmanlar kullanılıyor: {e}")
+        
         validated = []
         
         for ctx in contexts:
@@ -132,11 +135,7 @@ class ImprovedRAGGuard:
             logger.warning(f"⚠️ Tüm {len(contexts)} bağlam reddedildi, sorgu: {query}")
             return []
         
-        # Cross-encoder ile yeniden sıralama
-        if self.reranker and len(validated) > 1:
-            reranked = self._cross_encoder_rerank(query, validated)
-        else:
-            reranked = sorted(validated, key=lambda x: x['guard_score'], reverse=True)
+        reranked = sorted(validated, key=lambda x: x['guard_score'], reverse=True)
         
         logger.info(f"🛡️ Guard: {len(contexts)} → {len(reranked)} bağlam (reddedilen: {len(contexts) - len(reranked)})")
         
@@ -287,38 +286,29 @@ class ImprovedRAGGuard:
         
         return score, has_strong_match
     
-    def _cross_encoder_rerank(self, query: str, contexts: List[Dict[str, Any]], top_k: int = 5) -> List[Dict[str, Any]]:
+    def _rerank_and_filter(self, query: str, contexts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
-        Cross-encoder ile final yeniden sıralama yapar.
+        Adayları sıralayıcıyla puanlar, ilgisizleri eler.
         
         Args:
             query: Kullanıcı sorgusu
             contexts: Sıralanacak bağlamlar
-            top_k: Döndürülecek maksimum sonuç
         
         Returns:
-            Yeniden sıralanmış bağlam listesi
+            Puanı yeterli bağlamlar, iyiden kötüye
         """
-        if not self.reranker:
-            return contexts[:top_k]
+        scores = self.reranker.predict([(query, parca_metni(ctx['content'])) for ctx in contexts])
+        for ctx, score in zip(contexts, scores):
+            ctx['rerank_score'] = float(score)
         
-        try:
-            pairs = [[query, ctx['content'][:512]] for ctx in contexts]
-            scores = self.reranker.predict(pairs)
-            
-            for ctx, score in zip(contexts, scores):
-                ctx['rerank_score'] = float(score)
-            
-            # Rerank skoruna göre sırala
-            reranked = sorted(contexts, key=lambda x: x.get('rerank_score', 0), reverse=True)[:top_k]
-            
-            logger.info(f"🔄 {len(contexts)} bağlam yeniden sıralandı, en iyi {len(reranked)}")
-            
-            return reranked
-            
-        except Exception as e:
-            logger.error(f"❌ Cross-encoder yeniden sıralama başarısız: {e}")
-            return contexts[:top_k]
+        reranked = sorted(contexts, key=lambda x: x['rerank_score'], reverse=True)
+        sinir = max(self.ALT_SINIR, reranked[0]['rerank_score'] - self.AZAMI_FARK)
+        kept = [ctx for ctx in reranked if ctx['rerank_score'] >= sinir]
+        logger.info(
+            f"🛡️ Guard: {len(contexts)} adaydan {len(kept)} kaldı, "
+            f"en iyi puan {reranked[0]['rerank_score']:.1f}"
+        )
+        return kept
     
     def filter_by_intent(self, query: str, contexts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """

@@ -25,20 +25,23 @@ cd SelcukAiAssistant
 1. https://ollama.com/download adresinden Windows sürümünü kurun.
 2. Komut satırında modeli indirin:
    ```bash
-   ollama pull llama3.1
+   ollama pull qwen3.5:4b
    ```
 
 ### Linux
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh
-ollama pull llama3.1
+ollama pull qwen3.5:4b
 ```
 
 ### macOS
 ```bash
 brew install ollama
-ollama pull llama3.1
+ollama pull qwen3.5:4b
 ```
+
+> Not: `backend/.env` dosyasında `OLLAMA_MODEL=qwen3.5:4b` yazın. Yanıt ölçümünde
+> en az uyduran model buydu, sonuçlar README.md dosyasında.
 
 > Not: Özel model kullanıyorsanız `backend/Modelfile` veya `backend/Modelfile.deepseek`
 > üzerinden `ollama create` ile özel model oluşturabilirsiniz.
